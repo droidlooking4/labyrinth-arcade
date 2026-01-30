@@ -10,6 +10,7 @@ export interface BallState {
 export interface BarState {
   leftHeight: number;
   rightHeight: number;
+  yOffset: number;
 }
 
 export interface PhysicsConfig {
@@ -30,6 +31,7 @@ export function createInitialBarState(): BarState {
   return {
     leftHeight: 0,
     rightHeight: 0,
+    yOffset: 0,
   };
 }
 
@@ -68,6 +70,12 @@ export function updateBallPhysics(
     newVy = 0;
   }
 
+  const minYBound = GAME_CONSTANTS.BALL_RADIUS + 0.02;
+  if (newY < minYBound) {
+    newY = minYBound;
+    newVy = 0;
+  }
+
   return {
     x: newX,
     y: newY,
@@ -77,10 +85,15 @@ export function updateBallPhysics(
 }
 
 export function getBarYAtPosition(x: number, bar: BarState): number {
-  const baseY = GAME_CONSTANTS.BAR_Y_POSITION;
+  const baseY = GAME_CONSTANTS.BAR_Y_POSITION - bar.yOffset * GAME_CONSTANTS.BAR_VERTICAL_RANGE;
   const tilt = (bar.rightHeight - bar.leftHeight) * GAME_CONSTANTS.MAX_BAR_TILT;
   const offset = (x - 0.5) * tilt;
   return baseY - offset;
+}
+
+export function calculateBarYOffset(leftHeight: number, rightHeight: number): number {
+  const average = (leftHeight + rightHeight) / 2;
+  return average;
 }
 
 export function checkHoleCollision(

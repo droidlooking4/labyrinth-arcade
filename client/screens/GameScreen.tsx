@@ -34,6 +34,7 @@ import {
   updateBallPhysics,
   checkHoleCollision,
   smoothJoystickInput,
+  calculateBarYOffset,
 } from "@/game/physics";
 import {
   loadGameData,
@@ -175,16 +176,22 @@ export default function GameScreen() {
       rightJoystickValue.current,
       0.15 * level.difficulty.joystickSensitivity
     );
+    const smoothedYOffset = smoothJoystickInput(
+      bar.yOffset,
+      calculateBarYOffset(leftJoystickValue.current, rightJoystickValue.current),
+      0.1 * level.difficulty.joystickSensitivity
+    );
 
     setBar({
       leftHeight: smoothedLeft,
       rightHeight: smoothedRight,
+      yOffset: smoothedYOffset,
     });
 
     setBall((prevBall) => {
       const newBall = updateBallPhysics(
         prevBall,
-        { leftHeight: smoothedLeft, rightHeight: smoothedRight },
+        { leftHeight: smoothedLeft, rightHeight: smoothedRight, yOffset: smoothedYOffset },
         {
           friction: level.difficulty.friction,
           gravityScale: level.difficulty.gravityScale,
