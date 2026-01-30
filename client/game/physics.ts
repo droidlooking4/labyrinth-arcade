@@ -11,6 +11,7 @@ export interface BarState {
   leftHeight: number;
   rightHeight: number;
   yOffset: number;
+  yVelocity: number;
 }
 
 export interface PhysicsConfig {
@@ -32,6 +33,43 @@ export function createInitialBarState(): BarState {
     leftHeight: 0,
     rightHeight: 0,
     yOffset: 0,
+    yVelocity: 0,
+  };
+}
+
+const FULL_SPEED = GAME_CONSTANTS.BAR_VERTICAL_RANGE / 8000;
+const SLOW_SPEED = GAME_CONSTANTS.BAR_VERTICAL_RANGE / 15000;
+
+export function calculateBarVelocity(joystickAverage: number): number {
+  const absInput = Math.abs(joystickAverage);
+  const speed = SLOW_SPEED + (FULL_SPEED - SLOW_SPEED) * absInput;
+  return joystickAverage * speed / Math.max(absInput, 0.01);
+}
+
+export function updateBarPhysics(
+  bar: BarState,
+  leftInput: number,
+  rightInput: number,
+  deltaTime: number,
+  joystickSensitivity: number
+): BarState {
+  const dt = Math.min(deltaTime, 32);
+  
+  const smoothedLeft = bar.leftHeight + (leftInput - bar.leftHeight) * 0.15 * joystickSensitivity;
+  const smoothedRight = bar.rightHeight + (rightInput - bar.rightHeight) * 0.15 * joystickSensitivity;
+  
+  const joystickAverage = (leftInput + rightInput) / 2;
+  const targetVelocity = calculateBarVelocity(joystickAverage);
+  const smoothedVelocity = bar.yVelocity + (targetVelocity - bar.yVelocity) * 0.1;
+  
+  let newYOffset = bar.yOffset + smoothedVelocity * dt;
+  newYOffset = Math.max(0, Math.min(1, newYOffset));
+  
+  return {
+    leftHeight: smoothedLeft,
+    rightHeight: smoothedRight,
+    yOffset: newYOffset,
+    yVelocity: smoothedVelocity,
   };
 }
 
@@ -45,12 +83,20 @@ export function updateBallPhysics(
   const tilt = (bar.rightHeight - bar.leftHeight) * GAME_CONSTANTS.MAX_BAR_TILT;
   const gravity = GAME_CONSTANTS.GRAVITY * config.gravityScale;
   const ax = Math.sin(tilt) * gravity * dt;
+  
   let newVx = (ball.vx + ax) * config.friction;
   let newVy = ball.vy * config.friction;
+  
+  if (bar.yVelocity < 0) {
+    newVy += gravity * dt * 0.5;
+  }
+  
   newVx = Math.max(-GAME_CONSTANTS.MAX_BALL_SPEED, Math.min(GAME_CONSTANTS.MAX_BALL_SPEED, newVx));
   newVy = Math.max(-GAME_CONSTANTS.MAX_BALL_SPEED, Math.min(GAME_CONSTANTS.MAX_BALL_SPEED, newVy));
+  
   let newX = ball.x + newVx * dt;
   let newY = ball.y + newVy * dt;
+  
   const minX = GAME_CONSTANTS.BALL_RADIUS + 0.02;
   const maxX = 1 - GAME_CONSTANTS.BALL_RADIUS - 0.02;
   
@@ -89,11 +135,6 @@ export function getBarYAtPosition(x: number, bar: BarState): number {
   const tilt = (bar.rightHeight - bar.leftHeight) * GAME_CONSTANTS.MAX_BAR_TILT;
   const offset = (x - 0.5) * tilt;
   return baseY - offset;
-}
-
-export function calculateBarYOffset(leftHeight: number, rightHeight: number): number {
-  const average = (leftHeight + rightHeight) / 2;
-  return average;
 }
 
 export function checkHoleCollision(
