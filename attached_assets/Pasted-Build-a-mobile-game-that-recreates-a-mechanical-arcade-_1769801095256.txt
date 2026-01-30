@@ -1,0 +1,115 @@
+Build a mobile game that recreates a mechanical arcade labyrinth / maze game where a ball bearing rolls on a horizontal metal bar. The player uses two virtual joysticks (left and right) to raise/lower the two ends of the bar, controlling the tilt and therefore the ball’s motion. The goal is to drop the ball into the currently lit target hole, while avoiding all unlit holes.
+
+Tech / platform
+	•	Use React Native with Expo so it runs on iOS/Android easily.
+	•	Use a simple 2D physics approach:
+	•	Either implement lightweight physics yourself (recommended for simplicity), or use a small JS physics lib if it works smoothly in Expo.
+	•	The playfield is vertical, but we’ll render in portrait orientation on mobile.
+	•	No backend required. Save progress locally using AsyncStorage.
+
+Core gameplay
+	1.	Playfield
+	•	A rectangular board with a hole layout (circles) and a target hole that is “lit” (highlighted).
+	•	Holes have states:
+	•	target (lit)
+	•	hazard (unlit)
+	•	plugged (temporarily disabled)
+	2.	Bar
+	•	A horizontal bar spanning left→right across the board.
+	•	The bar’s vertical position moves “up the board” over time (like the original), or alternatively the bar stays within a constrained region and the player must reach holes in ascending order. I want the classic feeling: ball starts near bottom and must progress upward to harder holes.
+	•	The bar’s left end height and right end height are controlled separately by the two joysticks. This determines bar angle and affects the ball acceleration along the bar.
+	3.	Ball
+	•	The ball sits on the bar and rolls based on bar tilt + gravity + friction.
+	•	If the ball’s center overlaps a hole radius:
+	•	If it’s the lit target hole → success: score + advance target hole.
+	•	If it’s an unlit hazard hole → fail: lose a life or reset progress for that run (define a forgiving but arcade-like penalty).
+	4.	Progression within a level
+	•	Each level (board) contains a sequence of target holes.
+	•	Start with the bottom-most hole lit.
+	•	Each success lights the next target hole which is progressively harder (further up, tighter spacing, more hazard holes around).
+	•	After completing all target holes in that board, the next board unlocks.
+	5.	Multiple boards (levels)
+	•	At least 3 boards initially, each with:
+	•	Unique theme (colors/background art placeholders)
+	•	Different hole layout and difficulty curve
+	•	Level 1 is unlocked, others locked until beaten (unless user buys skip).
+	6.	Controls
+	•	Two on-screen joysticks at the bottom left and bottom right:
+	•	Each joystick outputs a vertical value [-1..1] controlling the height of that side of the bar.
+	•	Make controls feel responsive but not twitchy:
+	•	Add smoothing / damping on joystick input.
+	7.	Fail states / lives
+	•	Provide a simple life system:
+	•	e.g., 3 lives per run; falling into hazard hole loses a life and resets ball/bar to bottom.
+	•	If lives reach 0: restart level run from first target hole (or offer continue with currency).
+	8.	UI
+	•	Top HUD: Level name, current target index, lives, coins/gems.
+	•	Pause button.
+	•	A “hint” icon that briefly highlights safe lanes (optional).
+	•	Clear feedback on success/failure (sound optional; placeholder ok).
+
+Economy / store (no real money; use virtual currency)
+
+Implement a simple in-game shop with coins (earned) and gems (premium, still virtual; user can earn slowly).
+	1.	Skip / buy past levels
+	•	If a level is locked, allow “Unlock Level” for gems.
+	•	If a user is stuck, allow “Skip Current Board” for gems, which unlocks next board.
+	2.	Plugs
+	•	Player can buy “plugs” that temporarily disable hazard holes.
+	•	UX:
+	•	Player purchases plugs, then during gameplay can tap a hazard hole to plug it.
+	•	Plug lasts X seconds (e.g., 10–20s) and shows a countdown ring.
+	•	Plugs should be limited (inventory count).
+	3.	Balancing
+	•	Provide default prices, easily editable constants:
+	•	Plug: 50 coins
+	•	Unlock level: 20 gems
+	•	Continue (restore 1 life): 30 coins or 3 gems
+
+Data / persistence
+	•	Save:
+	•	unlocked boards
+	•	best progress per board
+	•	coin/gem balances
+	•	plug inventory
+	•	Use AsyncStorage; keep a versioned schema.
+
+Game feel requirements
+	•	Must feel like:
+	•	careful tilt control
+	•	momentum and friction
+	•	“edge tension” near holes
+	•	Add:
+	•	gentle screen shake or flash on failure
+	•	satisfying animation on success (target hole glow + ball drop)
+
+Content / configuration-driven levels
+
+Create a levels.ts (or levels.js) with a configuration structure:
+	•	id, name, theme
+	•	holes: [{ id, x, y, radius, type }]
+	•	targetSequence: [holeId1, holeId2, ...]
+	•	difficulty: { friction, gravityScale, joystickSensitivity }
+
+Deliverables
+
+Generate:
+	•	A full Expo RN project with:
+	•	App.tsx
+	•	src/screens/ (Home, LevelSelect, Game, Shop)
+	•	src/game/ (physics, rendering, input, level loader)
+	•	src/storage/ (save/load)
+	•	src/components/ (Joystick, HUD, Hole, Modal)
+	•	The game must run immediately with npm install and npx expo start.
+	•	Use placeholder art (simple shapes) but structure it so I can replace with images later.
+
+Important constraints
+	•	Keep it mobile-first, performant, 60fps where possible.
+	•	Avoid overengineering; prefer simple deterministic physics.
+	•	Provide clear comments and constants for tuning difficulty.
+	•	Include a short README with:
+	•	how to run
+	•	how to add a new board
+	•	where to change prices/difficulty
+
+Now implement it.
