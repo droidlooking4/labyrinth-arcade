@@ -34,6 +34,7 @@ import {
   updateBallPhysics,
   updateBarPhysics,
   checkHoleCollision,
+  getBallY,
 } from "@/game/physics";
 import {
   loadGameData,
@@ -186,10 +187,11 @@ export default function GameScreen() {
         deltaTime
       );
 
+      const ballY = getBallY(newBall.x, newBar);
       for (const hole of level.holes) {
         if (pluggedHoles.has(hole.id)) continue;
 
-        if (checkHoleCollision(newBall, hole.x, hole.y, hole.radius)) {
+        if (checkHoleCollision(newBall.x, ballY, hole.x, hole.y, hole.radius)) {
           if (hole.id === currentTargetId) {
             runOnJS(handleTargetHit)();
           } else if (hole.type === "hazard") {

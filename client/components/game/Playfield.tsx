@@ -11,7 +11,7 @@ import Animated, {
 import { LinearGradient } from "expo-linear-gradient";
 import { GameColors } from "@/constants/theme";
 import { HoleConfig, LevelConfig, GAME_CONSTANTS } from "@/game/levels";
-import { BallState, BarState, getBarYAtPosition } from "@/game/physics";
+import { BallState, BarState, getBarYAtPosition, getBallY } from "@/game/physics";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const PLAYFIELD_WIDTH = SCREEN_WIDTH - 40;
@@ -120,10 +120,10 @@ function Hole({
   );
 }
 
-function Ball({ ball }: { ball: BallState }) {
+function Ball({ ball, bar }: { ball: BallState; bar: BarState }) {
   const ballSize = GAME_CONSTANTS.BALL_RADIUS * 2 * PLAYFIELD_WIDTH;
   const ballX = ball.x * PLAYFIELD_WIDTH - ballSize / 2;
-  const ballY = ball.y * PLAYFIELD_HEIGHT - ballSize / 2;
+  const ballY = getBallY(ball.x, bar) * PLAYFIELD_HEIGHT - ballSize / 2;
 
   return (
     <View
@@ -204,7 +204,7 @@ export function Playfield({
           />
         ))}
         <Bar bar={bar} />
-        <Ball ball={ball} />
+        <Ball ball={ball} bar={bar} />
       </LinearGradient>
     </View>
   );

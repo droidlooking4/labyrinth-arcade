@@ -2,9 +2,7 @@ import { GAME_CONSTANTS } from "./levels";
 
 export interface BallState {
   x: number;
-  y: number;
   vx: number;
-  vy: number;
 }
 
 export interface BarState {
@@ -22,9 +20,7 @@ export interface PhysicsConfig {
 export function createInitialBallState(): BallState {
   return {
     x: 0.5,
-    y: GAME_CONSTANTS.BAR_Y_POSITION - GAME_CONSTANTS.BALL_RADIUS,
     vx: 0,
-    vy: 0,
   };
 }
 
@@ -39,6 +35,8 @@ export function createInitialBarState(): BarState {
 
 const FULL_SPEED = GAME_CONSTANTS.BAR_VERTICAL_RANGE / 8000;
 const SLOW_SPEED = GAME_CONSTANTS.BAR_VERTICAL_RANGE / 15000;
+
+const BALL_ROLL_SPEED = 0.00015;
 
 export function calculateBarVelocity(joystickAverage: number): number {
   const absInput = Math.abs(joystickAverage);
@@ -82,22 +80,15 @@ export function updateBallPhysics(
 ): BallState {
   const dt = Math.min(deltaTime, 32);
   
-  const tilt = (bar.leftHeight - bar.rightHeight) * GAME_CONSTANTS.MAX_BAR_TILT;
-  const gravity = GAME_CONSTANTS.GRAVITY * config.gravityScale;
-  const ax = Math.sin(tilt) * gravity * dt;
+  const tilt = (bar.leftHeight - bar.rightHeight);
+  const ax = tilt * BALL_ROLL_SPEED * config.gravityScale * dt;
   
   let newVx = (ball.vx + ax) * config.friction;
-  let newVy = ball.vy * config.friction;
   
-  if (bar.yVelocity < 0) {
-    newVy += gravity * dt * 0.5;
-  }
-  
-  newVx = Math.max(-GAME_CONSTANTS.MAX_BALL_SPEED, Math.min(GAME_CONSTANTS.MAX_BALL_SPEED, newVx));
-  newVy = Math.max(-GAME_CONSTANTS.MAX_BALL_SPEED, Math.min(GAME_CONSTANTS.MAX_BALL_SPEED, newVy));
+  const maxSpeed = GAME_CONSTANTS.MAX_BALL_SPEED * 0.3;
+  newVx = Math.max(-maxSpeed, Math.min(maxSpeed, newVx));
   
   let newX = ball.x + newVx * dt;
-  let newY = ball.y + newVy * dt;
   
   const minX = GAME_CONSTANTS.BALL_RADIUS + 0.02;
   const maxX = 1 - GAME_CONSTANTS.BALL_RADIUS - 0.02;
@@ -110,26 +101,15 @@ export function updateBallPhysics(
     newVx = -newVx * 0.3;
   }
 
-  const barY = getBarYAtPosition(newX, bar);
-  const ballRestY = barY - GAME_CONSTANTS.BALL_RADIUS;
-  
-  if (newY > ballRestY) {
-    newY = ballRestY;
-    newVy = 0;
-  }
-
-  const minYBound = GAME_CONSTANTS.BALL_RADIUS + 0.02;
-  if (newY < minYBound) {
-    newY = minYBound;
-    newVy = 0;
-  }
-
   return {
     x: newX,
-    y: newY,
     vx: newVx,
-    vy: newVy,
   };
+}
+
+export function getBallY(ballX: number, bar: BarState): number {
+  const barY = getBarYAtPosition(ballX, bar);
+  return barY - GAME_CONSTANTS.BALL_RADIUS;
 }
 
 export function getBarYAtPosition(x: number, bar: BarState): number {
@@ -140,13 +120,14 @@ export function getBarYAtPosition(x: number, bar: BarState): number {
 }
 
 export function checkHoleCollision(
-  ball: BallState,
+  ballX: number,
+  ballY: number,
   holeX: number,
   holeY: number,
   holeRadius: number
 ): boolean {
-  const dx = ball.x - holeX;
-  const dy = ball.y - holeY;
+  const dx = ballX - holeX;
+  const dy = ballY - holeY;
   const distance = Math.sqrt(dx * dx + dy * dy);
   return distance < holeRadius * 0.7;
 }
