@@ -1,0 +1,405 @@
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { View, StyleSheet, Dimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSequence,
+  withTiming,
+  runOnJS,
+} from "react-native-reanimated";
+
+import { GameColors, Spacing } from "@/constants/theme";
+import { RootStackParamList } from "@/navigation/RootStackNavigator";
+import { Joystick } from "@/components/game/Joystick";
+import { Playfield } from "@/components/game/Playfield";
+import { GameHUD } from "@/components/game/GameHUD";
+import {
+  PauseModal,
+  SuccessModal,
+  FailModal,
+  GameOverModal,
+  LevelCompleteModal,
+} from "@/components/game/GameModals";
+import { LEVELS, GAME_CONSTANTS, SHOP_PRICES, LevelConfig } from "@/game/levels";
+import {
+  BallState,
+  BarState,
+  createInitialBallState,
+  createInitialBarState,
+  updateBallPhysics,
+  checkHoleCollision,
+  smoothJoystickInput,
+} from "@/game/physics";
+import {
+  loadGameData,
+  saveGameData,
+  GameSaveData,
+  addCoins,
+  spendCoins,
+  spendGems,
+  usePlug,
+  unlockLevel,
+} from "@/storage/gameStorage";
+
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+type GameRouteProp = RouteProp<RootStackParamList, "Game">;
+
+export default function GameScreen() {
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation<NavigationProp>();
+  const route = useRoute<GameRouteProp>();
+  const { levelId } = route.params;
+
+  const level = LEVELS.find((l) => l.id === levelId) || LEVELS[0];
+
+  const [gameData, setGameData] = useState<GameSaveData | null>(null);
+  const [ball, setBall] = useState<BallState>(createInitialBallState());
+  const [bar, setBar] = useState<BarState>(createInitialBarState());
+  const [currentTargetIndex, setCurrentTargetIndex] = useState(0);
+  const [lives, setLives] = useState(GAME_CONSTANTS.INITIAL_LIVES);
+  const [pluggedHoles, setPluggedHoles] = useState<Set<string>>(new Set());
+  const [isPlugMode, setIsPlugMode] = useState(false);
+
+  const [isPaused, setIsPaused] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [showFail, setShowFail] = useState(false);
+  const [showGameOver, setShowGameOver] = useState(false);
+  const [showLevelComplete, setShowLevelComplete] = useState(false);
+  const [coinsEarned, setCoinsEarned] = useState(0);
+
+  const leftJoystickValue = useRef(0);
+  const rightJoystickValue = useRef(0);
+  const lastFrameTime = useRef(Date.now());
+  const gameLoopRef = useRef<number | null>(null);
+  const isRunning = useRef(true);
+
+  const screenShake = useSharedValue(0);
+
+  useEffect(() => {
+    loadGameData().then(setGameData);
+  }, []);
+
+  const currentTargetId = level.targetSequence[currentTargetIndex];
+
+  const shakeStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: screenShake.value }],
+  }));
+
+  const triggerShake = useCallback(() => {
+    screenShake.value = withSequence(
+      withTiming(-10, { duration: 50 }),
+      withTiming(10, { duration: 50 }),
+      withTiming(-5, { duration: 50 }),
+      withTiming(5, { duration: 50 }),
+      withTiming(0, { duration: 50 })
+    );
+  }, []);
+
+  const resetBall = useCallback(() => {
+    setBall(createInitialBallState());
+    setBar(createInitialBarState());
+    leftJoystickValue.current = 0;
+    rightJoystickValue.current = 0;
+  }, []);
+
+  const handleTargetHit = useCallback(async () => {
+    isRunning.current = false;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    
+    const coins = GAME_CONSTANTS.COINS_PER_TARGET;
+    setCoinsEarned(coins);
+    
+    if (gameData) {
+      const updated = await addCoins(coins);
+      setGameData(updated);
+    }
+    
+    if (currentTargetIndex >= level.targetSequence.length - 1) {
+      const bonusCoins = GAME_CONSTANTS.COINS_PER_LEVEL;
+      if (gameData) {
+        const updated = await addCoins(bonusCoins);
+        setGameData(updated);
+        setCoinsEarned(coins + bonusCoins);
+        
+        const levelIndex = LEVELS.findIndex((l) => l.id === levelId);
+        if (levelIndex < LEVELS.length - 1) {
+          const nextLevelId = LEVELS[levelIndex + 1].id;
+          await unlockLevel(nextLevelId);
+        }
+      }
+      setShowLevelComplete(true);
+    } else {
+      setShowSuccess(true);
+    }
+  }, [currentTargetIndex, level, gameData, levelId]);
+
+  const handleHazardHit = useCallback(() => {
+    isRunning.current = false;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    triggerShake();
+    
+    const newLives = lives - 1;
+    setLives(newLives);
+    
+    if (newLives <= 0) {
+      setShowGameOver(true);
+    } else {
+      setShowFail(true);
+    }
+  }, [lives, triggerShake]);
+
+  const gameLoop = useCallback(() => {
+    if (!isRunning.current) {
+      gameLoopRef.current = requestAnimationFrame(gameLoop);
+      return;
+    }
+
+    const now = Date.now();
+    const deltaTime = now - lastFrameTime.current;
+    lastFrameTime.current = now;
+
+    const smoothedLeft = smoothJoystickInput(
+      bar.leftHeight,
+      leftJoystickValue.current,
+      0.15 * level.difficulty.joystickSensitivity
+    );
+    const smoothedRight = smoothJoystickInput(
+      bar.rightHeight,
+      rightJoystickValue.current,
+      0.15 * level.difficulty.joystickSensitivity
+    );
+
+    setBar({
+      leftHeight: smoothedLeft,
+      rightHeight: smoothedRight,
+    });
+
+    setBall((prevBall) => {
+      const newBall = updateBallPhysics(
+        prevBall,
+        { leftHeight: smoothedLeft, rightHeight: smoothedRight },
+        {
+          friction: level.difficulty.friction,
+          gravityScale: level.difficulty.gravityScale,
+        },
+        deltaTime
+      );
+
+      for (const hole of level.holes) {
+        if (pluggedHoles.has(hole.id)) continue;
+
+        if (checkHoleCollision(newBall, hole.x, hole.y, hole.radius)) {
+          if (hole.id === currentTargetId) {
+            runOnJS(handleTargetHit)();
+          } else if (hole.type === "hazard") {
+            runOnJS(handleHazardHit)();
+          }
+          break;
+        }
+      }
+
+      return newBall;
+    });
+
+    gameLoopRef.current = requestAnimationFrame(gameLoop);
+  }, [bar, level, pluggedHoles, currentTargetId, handleTargetHit, handleHazardHit]);
+
+  useEffect(() => {
+    isRunning.current = !isPaused && !showSuccess && !showFail && !showGameOver && !showLevelComplete;
+    lastFrameTime.current = Date.now();
+    gameLoopRef.current = requestAnimationFrame(gameLoop);
+    
+    return () => {
+      if (gameLoopRef.current) {
+        cancelAnimationFrame(gameLoopRef.current);
+      }
+    };
+  }, [gameLoop, isPaused, showSuccess, showFail, showGameOver, showLevelComplete]);
+
+  const handleLeftJoystick = useCallback((value: number) => {
+    leftJoystickValue.current = value;
+  }, []);
+
+  const handleRightJoystick = useCallback((value: number) => {
+    rightJoystickValue.current = value;
+  }, []);
+
+  const handleHoleTap = useCallback(async (holeId: string) => {
+    if (!isPlugMode || !gameData || gameData.plugs <= 0) return;
+    
+    const hole = level.holes.find((h) => h.id === holeId);
+    if (!hole || hole.type !== "hazard" || pluggedHoles.has(holeId)) return;
+    
+    const result = await usePlug();
+    if (result) {
+      setGameData(result);
+      setPluggedHoles((prev) => new Set([...prev, holeId]));
+      setIsPlugMode(false);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      
+      setTimeout(() => {
+        setPluggedHoles((prev) => {
+          const newSet = new Set(prev);
+          newSet.delete(holeId);
+          return newSet;
+        });
+      }, GAME_CONSTANTS.PLUG_DURATION_MS);
+    }
+  }, [isPlugMode, gameData, level, pluggedHoles]);
+
+  const handleSuccessContinue = useCallback(() => {
+    setShowSuccess(false);
+    setCurrentTargetIndex((prev) => prev + 1);
+    resetBall();
+    isRunning.current = true;
+  }, [resetBall]);
+
+  const handleFailRetry = useCallback(() => {
+    setShowFail(false);
+    resetBall();
+    isRunning.current = true;
+  }, [resetBall]);
+
+  const handleRetryLevel = useCallback(() => {
+    setShowGameOver(false);
+    setLives(GAME_CONSTANTS.INITIAL_LIVES);
+    setCurrentTargetIndex(0);
+    resetBall();
+    isRunning.current = true;
+  }, [resetBall]);
+
+  const handleContinueWithCoins = useCallback(async () => {
+    if (!gameData) return;
+    const result = await spendCoins(SHOP_PRICES.CONTINUE_COIN_COST);
+    if (result) {
+      setGameData(result);
+      setShowGameOver(false);
+      setLives(1);
+      resetBall();
+      isRunning.current = true;
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
+  }, [gameData, resetBall]);
+
+  const handleNextLevel = useCallback(() => {
+    const levelIndex = LEVELS.findIndex((l) => l.id === levelId);
+    if (levelIndex < LEVELS.length - 1) {
+      navigation.replace("Game", { levelId: LEVELS[levelIndex + 1].id });
+    } else {
+      navigation.goBack();
+    }
+  }, [levelId, navigation]);
+
+  const handleQuit = useCallback(() => {
+    navigation.goBack();
+  }, [navigation]);
+
+  const hasNextLevel = LEVELS.findIndex((l) => l.id === levelId) < LEVELS.length - 1;
+  const canContinueWithCoins = (gameData?.coins ?? 0) >= SHOP_PRICES.CONTINUE_COIN_COST;
+  const canContinueWithGems = (gameData?.gems ?? 0) >= SHOP_PRICES.CONTINUE_GEM_COST;
+
+  return (
+    <LinearGradient
+      colors={[GameColors.background, "#151A3A"]}
+      style={styles.container}
+    >
+      <Animated.View style={[styles.gameContainer, shakeStyle]}>
+        <View style={[styles.hudContainer, { paddingTop: insets.top + Spacing.sm }]}>
+          <GameHUD
+            levelName={level.name}
+            currentTarget={currentTargetIndex + 1}
+            totalTargets={level.targetSequence.length}
+            lives={lives}
+            coins={gameData?.coins ?? 0}
+            gems={gameData?.gems ?? 0}
+            plugs={gameData?.plugs ?? 0}
+            onPause={() => setIsPaused(true)}
+            onPlugSelect={() => setIsPlugMode(!isPlugMode)}
+          />
+        </View>
+
+        <View style={styles.playfieldContainer}>
+          <Playfield
+            level={level}
+            ball={ball}
+            bar={bar}
+            currentTargetId={currentTargetId}
+            pluggedHoles={pluggedHoles}
+            onHoleTap={handleHoleTap}
+          />
+        </View>
+
+        <View style={[styles.controlsContainer, { paddingBottom: insets.bottom }]}>
+          <Joystick side="left" onValueChange={handleLeftJoystick} />
+          <Joystick side="right" onValueChange={handleRightJoystick} />
+        </View>
+      </Animated.View>
+
+      <PauseModal
+        visible={isPaused}
+        onResume={() => setIsPaused(false)}
+        onQuit={handleQuit}
+      />
+
+      <SuccessModal
+        visible={showSuccess}
+        coinsEarned={coinsEarned}
+        onContinue={handleSuccessContinue}
+      />
+
+      <FailModal
+        visible={showFail}
+        livesRemaining={lives}
+        onRetry={handleFailRetry}
+      />
+
+      <GameOverModal
+        visible={showGameOver}
+        coins={gameData?.coins ?? 0}
+        gems={gameData?.gems ?? 0}
+        onRetry={handleRetryLevel}
+        onContinue={handleContinueWithCoins}
+        onQuit={handleQuit}
+        canContinueWithCoins={canContinueWithCoins}
+        canContinueWithGems={canContinueWithGems}
+      />
+
+      <LevelCompleteModal
+        visible={showLevelComplete}
+        levelName={level.name}
+        coinsEarned={coinsEarned}
+        onNext={handleNextLevel}
+        onQuit={handleQuit}
+        hasNextLevel={hasNextLevel}
+      />
+    </LinearGradient>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  gameContainer: {
+    flex: 1,
+  },
+  hudContainer: {
+    zIndex: 10,
+  },
+  playfieldContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  controlsContainer: {
+    height: 180,
+    position: "relative",
+  },
+});
