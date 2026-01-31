@@ -12,11 +12,11 @@ const PLAYFIELD_HEIGHT = SCREEN_HEIGHT * 0.55;
 
 const BAR_MIN_Y = GAME_CONSTANTS.BAR_Y_POSITION - GAME_CONSTANTS.BAR_VERTICAL_RANGE;
 const BAR_MAX_Y = GAME_CONSTANTS.BAR_Y_POSITION;
-const TOUCH_BUFFER = 80;
-const TOUCH_ZONE_WIDTH = 50;
-const TOUCH_ZONE_HEIGHT = 40;
-const TOUCH_ZONE_OFFSET_BELOW = 20;
-const BAR_EDGE_INSET = 30;
+const TOUCH_BUFFER = 60;
+const TOUCH_ZONE_WIDTH = 36;
+const TOUCH_ZONE_HEIGHT = 28;
+const TOUCH_ZONE_OFFSET_BELOW = 8;
+const BAR_EDGE_INSET = 25;
 
 interface DirectBarControlProps {
   barCenterY: number;
@@ -227,10 +227,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   touchIndicatorInner: {
-    width: TOUCH_ZONE_WIDTH - 16,
-    height: 6,
+    width: TOUCH_ZONE_WIDTH - 12,
+    height: 4,
     backgroundColor: GameColors.bar,
-    borderRadius: 3,
+    borderRadius: 2,
     opacity: 0.8,
   },
 });
