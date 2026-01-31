@@ -36,7 +36,7 @@ export function createInitialBarState(): BarState {
 const FULL_SPEED = GAME_CONSTANTS.BAR_VERTICAL_RANGE / 6000;
 const SLOW_SPEED = GAME_CONSTANTS.BAR_VERTICAL_RANGE / 12000;
 
-const BALL_ROLL_SPEED = 0.00006;
+const BALL_ROLL_SPEED = 0.00002;
 
 export function calculateBarVelocity(joystickAverage: number): number {
   const absInput = Math.abs(joystickAverage);
