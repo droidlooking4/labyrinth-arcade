@@ -12,9 +12,7 @@ const PLAYFIELD_HEIGHT = SCREEN_HEIGHT * 0.55;
 
 const BAR_MIN_Y = GAME_CONSTANTS.BAR_Y_POSITION - GAME_CONSTANTS.BAR_VERTICAL_RANGE;
 const BAR_MAX_Y = GAME_CONSTANTS.BAR_Y_POSITION;
-const TOUCH_ZONE_WIDTH = 50;
-const TOUCH_ZONE_HEIGHT = 30;
-const TOUCH_ZONE_OFFSET = 25;
+const TOUCH_BUFFER = 60;
 
 interface DirectBarControlProps {
   barCenterY: number;
@@ -46,118 +44,143 @@ export function DirectBarControl({
     }
   }, []);
 
-  const startYRef = useRef<number | null>(null);
-  const startBarYRef = useRef<number | null>(null);
-
-  const handleLeftDrag = useCallback((deltaY: number) => {
-    if (startBarYRef.current === null) return;
-    const sensitivity = (BAR_MAX_Y - BAR_MIN_Y) / (PLAYFIELD_HEIGHT * 0.3);
-    const newBarY = startBarYRef.current - deltaY * sensitivity;
-    const clampedY = Math.max(BAR_MIN_Y, Math.min(BAR_MAX_Y, newBarY));
+  const handleLeftDrag = useCallback((absoluteY: number, isStart: boolean, currentBarScreenY: number) => {
+    if (isStart) {
+      const distanceFromBar = Math.abs(absoluteY - currentBarScreenY);
+      if (distanceFromBar > TOUCH_BUFFER) {
+        return false;
+      }
+    }
+    const screenNormalized = absoluteY / PLAYFIELD_HEIGHT;
+    const barY = BAR_MIN_Y + (screenNormalized * (BAR_MAX_Y - BAR_MIN_Y));
+    const clampedY = Math.max(BAR_MIN_Y, Math.min(BAR_MAX_Y, barY));
     triggerHaptic(lastLeftHaptic);
     onLeftDrag(clampedY);
+    return true;
   }, [onLeftDrag, triggerHaptic]);
 
-  const handleRightDrag = useCallback((deltaY: number) => {
-    if (startBarYRef.current === null) return;
-    const sensitivity = (BAR_MAX_Y - BAR_MIN_Y) / (PLAYFIELD_HEIGHT * 0.3);
-    const newBarY = startBarYRef.current - deltaY * sensitivity;
-    const clampedY = Math.max(BAR_MIN_Y, Math.min(BAR_MAX_Y, newBarY));
+  const handleRightDrag = useCallback((absoluteY: number, isStart: boolean, currentBarScreenY: number) => {
+    if (isStart) {
+      const distanceFromBar = Math.abs(absoluteY - currentBarScreenY);
+      if (distanceFromBar > TOUCH_BUFFER) {
+        return false;
+      }
+    }
+    const screenNormalized = absoluteY / PLAYFIELD_HEIGHT;
+    const barY = BAR_MIN_Y + (screenNormalized * (BAR_MAX_Y - BAR_MIN_Y));
+    const clampedY = Math.max(BAR_MIN_Y, Math.min(BAR_MAX_Y, barY));
     triggerHaptic(lastRightHaptic);
     onRightDrag(clampedY);
+    return true;
   }, [onRightDrag, triggerHaptic]);
-
-  const leftStartY = useRef<number | null>(null);
-  const leftStartBarY = useRef<number | null>(null);
-  const rightStartY = useRef<number | null>(null);
-  const rightStartBarY = useRef<number | null>(null);
-
-  const onLeftStart = useCallback((y: number) => {
-    leftStartY.current = y;
-    leftStartBarY.current = barLeftY;
-  }, [barLeftY]);
-
-  const onLeftUpdate = useCallback((y: number) => {
-    if (leftStartY.current === null || leftStartBarY.current === null) return;
-    const deltaY = y - leftStartY.current;
-    const sensitivity = (BAR_MAX_Y - BAR_MIN_Y) / (PLAYFIELD_HEIGHT * 0.3);
-    const newBarY = leftStartBarY.current - deltaY * sensitivity;
-    const clampedY = Math.max(BAR_MIN_Y, Math.min(BAR_MAX_Y, newBarY));
-    triggerHaptic(lastLeftHaptic);
-    onLeftDrag(clampedY);
-  }, [onLeftDrag, triggerHaptic]);
-
-  const onLeftEnd = useCallback(() => {
-    leftStartY.current = null;
-    leftStartBarY.current = null;
-    onLeftRelease();
-  }, [onLeftRelease]);
-
-  const onRightStart = useCallback((y: number) => {
-    rightStartY.current = y;
-    rightStartBarY.current = barRightY;
-  }, [barRightY]);
-
-  const onRightUpdate = useCallback((y: number) => {
-    if (rightStartY.current === null || rightStartBarY.current === null) return;
-    const deltaY = y - rightStartY.current;
-    const sensitivity = (BAR_MAX_Y - BAR_MIN_Y) / (PLAYFIELD_HEIGHT * 0.3);
-    const newBarY = rightStartBarY.current - deltaY * sensitivity;
-    const clampedY = Math.max(BAR_MIN_Y, Math.min(BAR_MAX_Y, newBarY));
-    triggerHaptic(lastRightHaptic);
-    onRightDrag(clampedY);
-  }, [onRightDrag, triggerHaptic]);
-
-  const onRightEnd = useCallback(() => {
-    rightStartY.current = null;
-    rightStartBarY.current = null;
-    onRightRelease();
-  }, [onRightRelease]);
-  
-  const leftGesture = Gesture.Pan()
-    .onBegin((event) => {
-      runOnJS(onLeftStart)(event.y);
-    })
-    .onUpdate((event) => {
-      runOnJS(onLeftUpdate)(event.y);
-    })
-    .onEnd(() => {
-      runOnJS(onLeftEnd)();
-    })
-    .onFinalize(() => {
-      runOnJS(onLeftEnd)();
-    });
-  
-  const rightGesture = Gesture.Pan()
-    .onBegin((event) => {
-      runOnJS(onRightStart)(event.y);
-    })
-    .onUpdate((event) => {
-      runOnJS(onRightUpdate)(event.y);
-    })
-    .onEnd(() => {
-      runOnJS(onRightEnd)();
-    })
-    .onFinalize(() => {
-      runOnJS(onRightEnd)();
-    });
 
   const leftBarNormalized = (barLeftY - BAR_MIN_Y) / (BAR_MAX_Y - BAR_MIN_Y);
   const rightBarNormalized = (barRightY - BAR_MIN_Y) / (BAR_MAX_Y - BAR_MIN_Y);
   const leftBarScreenY = leftBarNormalized * PLAYFIELD_HEIGHT;
   const rightBarScreenY = rightBarNormalized * PLAYFIELD_HEIGHT;
 
+  const leftActive = useRef(false);
+  const rightActive = useRef(false);
+  const leftBarScreenYRef = useRef(leftBarScreenY);
+  const rightBarScreenYRef = useRef(rightBarScreenY);
+  leftBarScreenYRef.current = leftBarScreenY;
+  rightBarScreenYRef.current = rightBarScreenY;
+
+  const checkLeftStart = useCallback((y: number) => {
+    const distanceFromBar = Math.abs(y - leftBarScreenYRef.current);
+    if (distanceFromBar <= TOUCH_BUFFER) {
+      leftActive.current = true;
+      handleLeftDrag(y, false, leftBarScreenYRef.current);
+    }
+  }, [handleLeftDrag]);
+
+  const checkRightStart = useCallback((y: number) => {
+    const distanceFromBar = Math.abs(y - rightBarScreenYRef.current);
+    if (distanceFromBar <= TOUCH_BUFFER) {
+      rightActive.current = true;
+      handleRightDrag(y, false, rightBarScreenYRef.current);
+    }
+  }, [handleRightDrag]);
+
+  const updateLeft = useCallback((y: number) => {
+    if (leftActive.current) {
+      handleLeftDrag(y, false, leftBarScreenYRef.current);
+    }
+  }, [handleLeftDrag]);
+
+  const updateRight = useCallback((y: number) => {
+    if (rightActive.current) {
+      handleRightDrag(y, false, rightBarScreenYRef.current);
+    }
+  }, [handleRightDrag]);
+
+  const endLeft = useCallback(() => {
+    if (leftActive.current) {
+      onLeftRelease();
+    }
+    leftActive.current = false;
+  }, [onLeftRelease]);
+
+  const endRight = useCallback(() => {
+    if (rightActive.current) {
+      onRightRelease();
+    }
+    rightActive.current = false;
+  }, [onRightRelease]);
+  
+  const leftGesture = Gesture.Pan()
+    .onBegin((event) => {
+      runOnJS(checkLeftStart)(event.y);
+    })
+    .onUpdate((event) => {
+      runOnJS(updateLeft)(event.y);
+    })
+    .onEnd(() => {
+      runOnJS(endLeft)();
+    })
+    .onFinalize(() => {
+      runOnJS(endLeft)();
+    });
+  
+  const rightGesture = Gesture.Pan()
+    .onBegin((event) => {
+      runOnJS(checkRightStart)(event.y);
+    })
+    .onUpdate((event) => {
+      runOnJS(updateRight)(event.y);
+    })
+    .onEnd(() => {
+      runOnJS(endRight)();
+    })
+    .onFinalize(() => {
+      runOnJS(endRight)();
+    });
+
   return (
     <View style={styles.container} pointerEvents="box-none">
       <GestureDetector gesture={leftGesture}>
-        <View style={[styles.touchZone, styles.leftZone, { top: leftBarScreenY + TOUCH_ZONE_OFFSET }]}>
-          <View style={styles.touchRect} />
+        <View style={[styles.touchZone, styles.leftZone]}>
+          <View style={[styles.handleIndicator, { top: leftBarScreenY - 25 }]}>
+            <View style={styles.handleBar} />
+            <View style={styles.handleGrip}>
+              <View style={styles.gripLine} />
+              <View style={styles.gripLine} />
+              <View style={styles.gripLine} />
+            </View>
+          </View>
         </View>
       </GestureDetector>
 
       <GestureDetector gesture={rightGesture}>
-        <View style={[styles.touchZone, styles.rightZone, { top: rightBarScreenY + TOUCH_ZONE_OFFSET }]}>
-          <View style={styles.touchRect} />
+        <View style={[styles.touchZone, styles.rightZone]}>
+          <View style={[styles.handleIndicator, { top: rightBarScreenY - 25 }]}>
+            <View style={styles.handleBar} />
+            <View style={styles.handleGrip}>
+              <View style={styles.gripLine} />
+              <View style={styles.gripLine} />
+              <View style={styles.gripLine} />
+            </View>
+          </View>
         </View>
       </GestureDetector>
     </View>
@@ -170,23 +193,43 @@ const styles = StyleSheet.create({
   },
   touchZone: {
     position: "absolute",
-    width: TOUCH_ZONE_WIDTH + 20,
-    height: TOUCH_ZONE_HEIGHT + 20,
-    justifyContent: "center",
+    width: PLAYFIELD_WIDTH / 2,
+    height: PLAYFIELD_HEIGHT,
+    justifyContent: "flex-start",
     alignItems: "center",
   },
   leftZone: {
-    left: 10,
+    left: 0,
   },
   rightZone: {
-    right: 10,
+    right: 0,
   },
-  touchRect: {
-    width: TOUCH_ZONE_WIDTH,
-    height: TOUCH_ZONE_HEIGHT,
-    borderRadius: 4,
-    backgroundColor: GameColors.bar,
-    borderWidth: 1,
-    borderColor: "#E8EBF0",
+  handleIndicator: {
+    position: "absolute",
+    width: 50,
+    height: 50,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  handleBar: {
+    position: "absolute",
+    width: 40,
+    height: 6,
+    backgroundColor: GameColors.primary,
+    borderRadius: 3,
+    opacity: 0.8,
+  },
+  handleGrip: {
+    position: "absolute",
+    top: 20,
+    flexDirection: "row",
+    gap: 3,
+  },
+  gripLine: {
+    width: 3,
+    height: 12,
+    backgroundColor: GameColors.primary,
+    borderRadius: 2,
+    opacity: 0.5,
   },
 });
