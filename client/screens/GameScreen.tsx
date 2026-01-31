@@ -197,8 +197,8 @@ export default function GameScreen() {
     } else {
       newBar = updateBarPhysics(
         bar,
-        leftJoystickValue.current,
         rightJoystickValue.current,
+        leftJoystickValue.current,
         deltaTime,
         level.difficulty.joystickSensitivity
       );
