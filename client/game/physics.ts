@@ -114,7 +114,7 @@ export function getBallY(ballX: number, bar: BarState): number {
 
 export function getBarYAtPosition(x: number, bar: BarState): number {
   const baseY = GAME_CONSTANTS.BAR_Y_POSITION - bar.yOffset * GAME_CONSTANTS.BAR_VERTICAL_RANGE;
-  const tilt = (bar.leftHeight - bar.rightHeight) * GAME_CONSTANTS.MAX_BAR_TILT;
+  const tilt = (bar.rightHeight - bar.leftHeight) * GAME_CONSTANTS.MAX_BAR_TILT;
   const offset = (x - 0.5) * tilt;
   return baseY + offset;
 }
