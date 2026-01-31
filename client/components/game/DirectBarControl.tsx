@@ -8,13 +8,14 @@ import { GAME_CONSTANTS } from "@/game/levels";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const PLAYFIELD_WIDTH = SCREEN_WIDTH - 40;
-const PLAYFIELD_HEIGHT = SCREEN_HEIGHT * 0.55;
+const PLAYFIELD_HEIGHT = SCREEN_HEIGHT * 0.6;
 
 const BAR_MIN_Y = GAME_CONSTANTS.BAR_Y_POSITION - GAME_CONSTANTS.BAR_VERTICAL_RANGE;
 const BAR_MAX_Y = GAME_CONSTANTS.BAR_Y_POSITION;
 const TOUCH_BUFFER = 60;
 const TOUCH_ZONE_WIDTH = 36;
 const TOUCH_ZONE_HEIGHT = 28;
+const TOUCH_ZONE_GAP = 4;
 const BAR_EDGE_INSET = 25;
 
 interface DirectBarControlProps {
@@ -54,7 +55,8 @@ export function DirectBarControl({
         return false;
       }
     }
-    const screenNormalized = absoluteY / PLAYFIELD_HEIGHT;
+    const barScreenY = absoluteY - TOUCH_ZONE_GAP - TOUCH_ZONE_HEIGHT / 2;
+    const screenNormalized = barScreenY / PLAYFIELD_HEIGHT;
     const barY = BAR_MIN_Y + (screenNormalized * (BAR_MAX_Y - BAR_MIN_Y));
     const clampedY = Math.max(BAR_MIN_Y, Math.min(BAR_MAX_Y, barY));
     triggerHaptic(lastLeftHaptic);
@@ -69,7 +71,8 @@ export function DirectBarControl({
         return false;
       }
     }
-    const screenNormalized = absoluteY / PLAYFIELD_HEIGHT;
+    const barScreenY = absoluteY - TOUCH_ZONE_GAP - TOUCH_ZONE_HEIGHT / 2;
+    const screenNormalized = barScreenY / PLAYFIELD_HEIGHT;
     const barY = BAR_MIN_Y + (screenNormalized * (BAR_MAX_Y - BAR_MIN_Y));
     const clampedY = Math.max(BAR_MIN_Y, Math.min(BAR_MAX_Y, barY));
     triggerHaptic(lastRightHaptic);
@@ -90,7 +93,7 @@ export function DirectBarControl({
   rightBarScreenYRef.current = rightBarScreenY;
 
   const checkLeftStart = useCallback((y: number) => {
-    const touchZoneTop = leftBarScreenYRef.current - TOUCH_ZONE_HEIGHT;
+    const touchZoneTop = leftBarScreenYRef.current + TOUCH_ZONE_GAP;
     const touchZoneCenterY = touchZoneTop + TOUCH_ZONE_HEIGHT / 2;
     const distanceFromZone = Math.abs(y - touchZoneCenterY);
     if (distanceFromZone <= TOUCH_BUFFER) {
@@ -100,7 +103,7 @@ export function DirectBarControl({
   }, [handleLeftDrag]);
 
   const checkRightStart = useCallback((y: number) => {
-    const touchZoneTop = rightBarScreenYRef.current - TOUCH_ZONE_HEIGHT;
+    const touchZoneTop = rightBarScreenYRef.current + TOUCH_ZONE_GAP;
     const touchZoneCenterY = touchZoneTop + TOUCH_ZONE_HEIGHT / 2;
     const distanceFromZone = Math.abs(y - touchZoneCenterY);
     if (distanceFromZone <= TOUCH_BUFFER) {
@@ -163,8 +166,8 @@ export function DirectBarControl({
       runOnJS(endRight)();
     });
 
-  const leftTouchZoneTop = leftBarScreenY - TOUCH_ZONE_HEIGHT;
-  const rightTouchZoneTop = rightBarScreenY - TOUCH_ZONE_HEIGHT;
+  const leftTouchZoneTop = leftBarScreenY + TOUCH_ZONE_GAP;
+  const rightTouchZoneTop = rightBarScreenY + TOUCH_ZONE_GAP;
 
   return (
     <View style={styles.container} pointerEvents="box-none">

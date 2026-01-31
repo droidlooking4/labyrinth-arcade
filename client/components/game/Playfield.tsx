@@ -16,7 +16,7 @@ import { DirectBarControl } from "./DirectBarControl";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const PLAYFIELD_WIDTH = SCREEN_WIDTH - 40;
-const PLAYFIELD_HEIGHT = SCREEN_HEIGHT * 0.55;
+const PLAYFIELD_HEIGHT = SCREEN_HEIGHT * 0.6;
 
 interface PlayfieldProps {
   level: LevelConfig;
