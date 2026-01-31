@@ -140,49 +140,75 @@ export function smoothJoystickInput(
   return current + (target - current) * smoothing;
 }
 
-export interface DirectTouchResult {
-  bar: BarState;
+export interface DirectTouchState {
   leftY: number;
   rightY: number;
+  leftVelocity: number;
+  rightVelocity: number;
 }
+
+export interface DirectTouchResult {
+  bar: BarState;
+  touchState: DirectTouchState;
+}
+
+const GRAVITY_FORCE = 0.00008;
+const DAMPING = 0.92;
+const SPRING_STRENGTH = 0.0003;
 
 export function updateBarDirectTouch(
   bar: BarState,
   leftTargetY: number | null,
   rightTargetY: number | null,
-  lastLeftY: number | null,
-  lastRightY: number | null,
+  touchState: DirectTouchState | null,
   deltaTime: number
 ): DirectTouchResult {
   const minY = GAME_CONSTANTS.BAR_Y_POSITION - GAME_CONSTANTS.BAR_VERTICAL_RANGE;
   const maxY = GAME_CONSTANTS.BAR_Y_POSITION;
   const maxTilt = GAME_CONSTANTS.MAX_BAR_TILT;
+  const restY = GAME_CONSTANTS.BAR_Y_POSITION;
+  
+  const dt = Math.min(deltaTime, 32);
+  
+  let currentLeftY = touchState?.leftY ?? getBarYAtPosition(0, bar);
+  let currentRightY = touchState?.rightY ?? getBarYAtPosition(1, bar);
+  let leftVel = touchState?.leftVelocity ?? 0;
+  let rightVel = touchState?.rightVelocity ?? 0;
   
   let finalLeftY: number;
   let finalRightY: number;
   
   if (leftTargetY !== null) {
     finalLeftY = Math.max(minY, Math.min(maxY, leftTargetY));
-  } else if (lastLeftY !== null) {
-    finalLeftY = lastLeftY;
+    leftVel = (finalLeftY - currentLeftY) / dt;
   } else {
-    finalLeftY = getBarYAtPosition(0, bar);
+    const springForce = (restY - currentLeftY) * SPRING_STRENGTH * dt;
+    const gravity = GRAVITY_FORCE * dt;
+    leftVel = (leftVel + springForce + gravity) * DAMPING;
+    finalLeftY = currentLeftY + leftVel * dt;
   }
   
   if (rightTargetY !== null) {
     finalRightY = Math.max(minY, Math.min(maxY, rightTargetY));
-  } else if (lastRightY !== null) {
-    finalRightY = lastRightY;
+    rightVel = (finalRightY - currentRightY) / dt;
   } else {
-    finalRightY = getBarYAtPosition(1, bar);
+    const springForce = (restY - currentRightY) * SPRING_STRENGTH * dt;
+    const gravity = GRAVITY_FORCE * dt;
+    rightVel = (rightVel + springForce + gravity) * DAMPING;
+    finalRightY = currentRightY + rightVel * dt;
   }
+  
+  finalLeftY = Math.max(minY, Math.min(maxY, finalLeftY));
+  finalRightY = Math.max(minY, Math.min(maxY, finalRightY));
   
   const tiltDiff = finalRightY - finalLeftY;
   if (Math.abs(tiltDiff) > maxTilt) {
     if (leftTargetY !== null && rightTargetY === null) {
       finalRightY = finalLeftY + (tiltDiff > 0 ? maxTilt : -maxTilt);
+      rightVel = 0;
     } else if (rightTargetY !== null && leftTargetY === null) {
       finalLeftY = finalRightY - (tiltDiff > 0 ? maxTilt : -maxTilt);
+      leftVel = 0;
     } else {
       const midY = (finalLeftY + finalRightY) / 2;
       finalLeftY = midY - (tiltDiff > 0 ? -maxTilt / 2 : maxTilt / 2);
@@ -207,7 +233,11 @@ export function updateBarDirectTouch(
       yOffset: clampedYOffset,
       yVelocity: 0,
     },
-    leftY: finalLeftY,
-    rightY: finalRightY,
+    touchState: {
+      leftY: finalLeftY,
+      rightY: finalRightY,
+      leftVelocity: leftVel,
+      rightVelocity: rightVel,
+    },
   };
 }

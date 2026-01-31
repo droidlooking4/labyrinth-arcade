@@ -199,6 +199,7 @@ export function Playfield({
 }: PlayfieldProps) {
   const leftY = getBarYAtPosition(0, bar);
   const rightY = getBarYAtPosition(1, bar);
+  const centerY = (leftY + rightY) / 2;
 
   return (
     <View style={styles.container}>
@@ -221,8 +222,9 @@ export function Playfield({
         <Ball ball={ball} bar={bar} />
         {directTouchMode && onDirectLeftDrag && onDirectRightDrag && onDirectLeftRelease && onDirectRightRelease ? (
           <DirectBarControl
-            leftY={leftY}
-            rightY={rightY}
+            barCenterY={centerY}
+            barLeftY={leftY}
+            barRightY={rightY}
             onLeftDrag={onDirectLeftDrag}
             onRightDrag={onDirectRightDrag}
             onLeftRelease={onDirectLeftRelease}
