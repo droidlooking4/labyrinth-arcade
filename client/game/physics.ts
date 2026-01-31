@@ -150,33 +150,40 @@ export function updateBarDirectTouch(
   const maxY = GAME_CONSTANTS.BAR_Y_POSITION;
   const maxTilt = GAME_CONSTANTS.MAX_BAR_TILT;
   
-  let currentLeftY = getBarYAtPosition(0, bar);
-  let currentRightY = getBarYAtPosition(1, bar);
+  const currentLeftY = getBarYAtPosition(0, bar);
+  const currentRightY = getBarYAtPosition(1, bar);
   
-  let targetLeftY = leftTargetY !== null ? leftTargetY : currentLeftY;
-  let targetRightY = rightTargetY !== null ? rightTargetY : currentRightY;
+  let finalLeftY = currentLeftY;
+  let finalRightY = currentRightY;
   
-  targetLeftY = Math.max(minY, Math.min(maxY, targetLeftY));
-  targetRightY = Math.max(minY, Math.min(maxY, targetRightY));
+  if (leftTargetY !== null) {
+    finalLeftY = Math.max(minY, Math.min(maxY, leftTargetY));
+  }
+  if (rightTargetY !== null) {
+    finalRightY = Math.max(minY, Math.min(maxY, rightTargetY));
+  }
   
-  const tiltDiff = targetRightY - targetLeftY;
+  const tiltDiff = finalRightY - finalLeftY;
   if (Math.abs(tiltDiff) > maxTilt) {
-    const midY = (targetLeftY + targetRightY) / 2;
     if (leftTargetY !== null && rightTargetY === null) {
-      targetRightY = targetLeftY + (tiltDiff > 0 ? maxTilt : -maxTilt);
+      finalRightY = finalLeftY + (tiltDiff > 0 ? maxTilt : -maxTilt);
     } else if (rightTargetY !== null && leftTargetY === null) {
-      targetLeftY = targetRightY - (tiltDiff > 0 ? maxTilt : -maxTilt);
+      finalLeftY = finalRightY - (tiltDiff > 0 ? maxTilt : -maxTilt);
     } else {
-      targetLeftY = midY - (tiltDiff > 0 ? -maxTilt / 2 : maxTilt / 2);
-      targetRightY = midY + (tiltDiff > 0 ? maxTilt / 2 : -maxTilt / 2);
+      const midY = (finalLeftY + finalRightY) / 2;
+      finalLeftY = midY - (tiltDiff > 0 ? -maxTilt / 2 : maxTilt / 2);
+      finalRightY = midY + (tiltDiff > 0 ? maxTilt / 2 : -maxTilt / 2);
     }
   }
   
-  const newCenterY = (targetLeftY + targetRightY) / 2;
+  finalLeftY = Math.max(minY, Math.min(maxY, finalLeftY));
+  finalRightY = Math.max(minY, Math.min(maxY, finalRightY));
+  
+  const newCenterY = (finalLeftY + finalRightY) / 2;
   const newYOffset = (GAME_CONSTANTS.BAR_Y_POSITION - newCenterY) / GAME_CONSTANTS.BAR_VERTICAL_RANGE;
   const clampedYOffset = Math.max(0, Math.min(1, newYOffset));
   
-  const newTilt = (targetRightY - targetLeftY) / maxTilt;
+  const newTilt = (finalRightY - finalLeftY) / maxTilt;
   const clampedTilt = Math.max(-1, Math.min(1, newTilt));
   
   return {
