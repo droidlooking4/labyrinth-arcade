@@ -8,7 +8,9 @@ import { GAME_CONSTANTS } from "@/game/levels";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const PLAYFIELD_WIDTH = SCREEN_WIDTH - 40;
-const PLAYFIELD_HEIGHT = SCREEN_HEIGHT * 0.6;
+const PLAYFIELD_GAME_HEIGHT = SCREEN_HEIGHT * 0.55;
+const TOUCH_ZONE_EXTRA = 35;
+const PLAYFIELD_HEIGHT = PLAYFIELD_GAME_HEIGHT + TOUCH_ZONE_EXTRA;
 
 const BAR_MIN_Y = GAME_CONSTANTS.BAR_Y_POSITION - GAME_CONSTANTS.BAR_VERTICAL_RANGE;
 const BAR_MAX_Y = GAME_CONSTANTS.BAR_Y_POSITION;
@@ -56,7 +58,7 @@ export function DirectBarControl({
       }
     }
     const barScreenY = absoluteY - TOUCH_ZONE_GAP - TOUCH_ZONE_HEIGHT / 2;
-    const screenNormalized = barScreenY / PLAYFIELD_HEIGHT;
+    const screenNormalized = barScreenY / PLAYFIELD_GAME_HEIGHT;
     const barY = BAR_MIN_Y + (screenNormalized * (BAR_MAX_Y - BAR_MIN_Y));
     const clampedY = Math.max(BAR_MIN_Y, Math.min(BAR_MAX_Y, barY));
     triggerHaptic(lastLeftHaptic);
@@ -72,7 +74,7 @@ export function DirectBarControl({
       }
     }
     const barScreenY = absoluteY - TOUCH_ZONE_GAP - TOUCH_ZONE_HEIGHT / 2;
-    const screenNormalized = barScreenY / PLAYFIELD_HEIGHT;
+    const screenNormalized = barScreenY / PLAYFIELD_GAME_HEIGHT;
     const barY = BAR_MIN_Y + (screenNormalized * (BAR_MAX_Y - BAR_MIN_Y));
     const clampedY = Math.max(BAR_MIN_Y, Math.min(BAR_MAX_Y, barY));
     triggerHaptic(lastRightHaptic);
@@ -82,8 +84,8 @@ export function DirectBarControl({
 
   const leftBarNormalized = (barLeftY - BAR_MIN_Y) / (BAR_MAX_Y - BAR_MIN_Y);
   const rightBarNormalized = (barRightY - BAR_MIN_Y) / (BAR_MAX_Y - BAR_MIN_Y);
-  const leftBarScreenY = leftBarNormalized * PLAYFIELD_HEIGHT;
-  const rightBarScreenY = rightBarNormalized * PLAYFIELD_HEIGHT;
+  const leftBarScreenY = leftBarNormalized * PLAYFIELD_GAME_HEIGHT;
+  const rightBarScreenY = rightBarNormalized * PLAYFIELD_GAME_HEIGHT;
 
   const leftActive = useRef(false);
   const rightActive = useRef(false);

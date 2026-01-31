@@ -16,7 +16,9 @@ import { DirectBarControl } from "./DirectBarControl";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const PLAYFIELD_WIDTH = SCREEN_WIDTH - 40;
-const PLAYFIELD_HEIGHT = SCREEN_HEIGHT * 0.6;
+const PLAYFIELD_GAME_HEIGHT = SCREEN_HEIGHT * 0.55;
+const TOUCH_ZONE_EXTRA = 35;
+const PLAYFIELD_HEIGHT = PLAYFIELD_GAME_HEIGHT + TOUCH_ZONE_EXTRA;
 
 interface PlayfieldProps {
   level: LevelConfig;
@@ -69,7 +71,7 @@ function Hole({
 
   const holeRadius = hole.radius * PLAYFIELD_WIDTH;
   const holeX = hole.x * PLAYFIELD_WIDTH - holeRadius;
-  const holeY = hole.y * PLAYFIELD_HEIGHT - holeRadius;
+  const holeY = hole.y * PLAYFIELD_GAME_HEIGHT - holeRadius;
 
   return (
     <Pressable
@@ -129,7 +131,7 @@ function Hole({
 function Ball({ ball, bar }: { ball: BallState; bar: BarState }) {
   const ballSize = GAME_CONSTANTS.BALL_RADIUS * 2 * PLAYFIELD_WIDTH;
   const ballX = ball.x * PLAYFIELD_WIDTH - ballSize / 2;
-  const ballY = getBallY(ball.x, bar) * PLAYFIELD_HEIGHT - ballSize / 2;
+  const ballY = getBallY(ball.x, bar) * PLAYFIELD_GAME_HEIGHT - ballSize / 2;
 
   return (
     <View
@@ -156,9 +158,9 @@ function Ball({ ball, bar }: { ball: BallState; bar: BarState }) {
 }
 
 function Bar({ bar }: { bar: BarState }) {
-  const barHeight = GAME_CONSTANTS.BAR_HEIGHT * PLAYFIELD_HEIGHT;
-  const leftY = getBarYAtPosition(0, bar) * PLAYFIELD_HEIGHT;
-  const rightY = getBarYAtPosition(1, bar) * PLAYFIELD_HEIGHT;
+  const barHeight = GAME_CONSTANTS.BAR_HEIGHT * PLAYFIELD_GAME_HEIGHT;
+  const leftY = getBarYAtPosition(0, bar) * PLAYFIELD_GAME_HEIGHT;
+  const rightY = getBarYAtPosition(1, bar) * PLAYFIELD_GAME_HEIGHT;
   const angle = Math.atan2(rightY - leftY, PLAYFIELD_WIDTH) * (180 / Math.PI);
   const centerY = (leftY + rightY) / 2;
 
