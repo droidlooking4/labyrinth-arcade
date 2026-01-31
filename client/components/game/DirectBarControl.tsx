@@ -12,7 +12,11 @@ const PLAYFIELD_HEIGHT = SCREEN_HEIGHT * 0.55;
 
 const BAR_MIN_Y = GAME_CONSTANTS.BAR_Y_POSITION - GAME_CONSTANTS.BAR_VERTICAL_RANGE;
 const BAR_MAX_Y = GAME_CONSTANTS.BAR_Y_POSITION;
-const TOUCH_BUFFER = 60;
+const TOUCH_BUFFER = 80;
+const TOUCH_ZONE_WIDTH = 50;
+const TOUCH_ZONE_HEIGHT = 40;
+const TOUCH_ZONE_OFFSET_BELOW = 20;
+const BAR_EDGE_INSET = 30;
 
 interface DirectBarControlProps {
   barCenterY: number;
@@ -87,16 +91,18 @@ export function DirectBarControl({
   rightBarScreenYRef.current = rightBarScreenY;
 
   const checkLeftStart = useCallback((y: number) => {
-    const distanceFromBar = Math.abs(y - leftBarScreenYRef.current);
-    if (distanceFromBar <= TOUCH_BUFFER) {
+    const touchZoneCenterY = leftBarScreenYRef.current + TOUCH_ZONE_OFFSET_BELOW + TOUCH_ZONE_HEIGHT / 2;
+    const distanceFromZone = Math.abs(y - touchZoneCenterY);
+    if (distanceFromZone <= TOUCH_BUFFER) {
       leftActive.current = true;
       handleLeftDrag(y, false, leftBarScreenYRef.current);
     }
   }, [handleLeftDrag]);
 
   const checkRightStart = useCallback((y: number) => {
-    const distanceFromBar = Math.abs(y - rightBarScreenYRef.current);
-    if (distanceFromBar <= TOUCH_BUFFER) {
+    const touchZoneCenterY = rightBarScreenYRef.current + TOUCH_ZONE_OFFSET_BELOW + TOUCH_ZONE_HEIGHT / 2;
+    const distanceFromZone = Math.abs(y - touchZoneCenterY);
+    if (distanceFromZone <= TOUCH_BUFFER) {
       rightActive.current = true;
       handleRightDrag(y, false, rightBarScreenYRef.current);
     }
@@ -156,30 +162,33 @@ export function DirectBarControl({
       runOnJS(endRight)();
     });
 
+  const leftTouchZoneTop = leftBarScreenY + TOUCH_ZONE_OFFSET_BELOW;
+  const rightTouchZoneTop = rightBarScreenY + TOUCH_ZONE_OFFSET_BELOW;
+
   return (
     <View style={styles.container} pointerEvents="box-none">
       <GestureDetector gesture={leftGesture}>
         <View style={[styles.touchZone, styles.leftZone]}>
-          <View style={[styles.handleIndicator, { top: leftBarScreenY - 25 }]}>
-            <View style={styles.handleBar} />
-            <View style={styles.handleGrip}>
-              <View style={styles.gripLine} />
-              <View style={styles.gripLine} />
-              <View style={styles.gripLine} />
-            </View>
+          <View 
+            style={[
+              styles.touchIndicator, 
+              { top: leftTouchZoneTop }
+            ]}
+          >
+            <View style={styles.touchIndicatorInner} />
           </View>
         </View>
       </GestureDetector>
 
       <GestureDetector gesture={rightGesture}>
         <View style={[styles.touchZone, styles.rightZone]}>
-          <View style={[styles.handleIndicator, { top: rightBarScreenY - 25 }]}>
-            <View style={styles.handleBar} />
-            <View style={styles.handleGrip}>
-              <View style={styles.gripLine} />
-              <View style={styles.gripLine} />
-              <View style={styles.gripLine} />
-            </View>
+          <View 
+            style={[
+              styles.touchIndicator, 
+              { top: rightTouchZoneTop }
+            ]}
+          >
+            <View style={styles.touchIndicatorInner} />
           </View>
         </View>
       </GestureDetector>
@@ -195,41 +204,33 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: PLAYFIELD_WIDTH / 2,
     height: PLAYFIELD_HEIGHT,
-    justifyContent: "flex-start",
-    alignItems: "center",
   },
   leftZone: {
     left: 0,
+    alignItems: "flex-start",
+    paddingLeft: BAR_EDGE_INSET,
   },
   rightZone: {
     right: 0,
+    alignItems: "flex-end",
+    paddingRight: BAR_EDGE_INSET,
   },
-  handleIndicator: {
+  touchIndicator: {
     position: "absolute",
-    width: 50,
-    height: 50,
+    width: TOUCH_ZONE_WIDTH,
+    height: TOUCH_ZONE_HEIGHT,
+    borderRadius: 8,
+    backgroundColor: "rgba(0, 217, 255, 0.15)",
+    borderWidth: 2,
+    borderColor: GameColors.bar,
     justifyContent: "center",
     alignItems: "center",
   },
-  handleBar: {
-    position: "absolute",
-    width: 40,
+  touchIndicatorInner: {
+    width: TOUCH_ZONE_WIDTH - 16,
     height: 6,
-    backgroundColor: GameColors.primary,
+    backgroundColor: GameColors.bar,
     borderRadius: 3,
     opacity: 0.8,
-  },
-  handleGrip: {
-    position: "absolute",
-    top: 20,
-    flexDirection: "row",
-    gap: 3,
-  },
-  gripLine: {
-    width: 3,
-    height: 12,
-    backgroundColor: GameColors.primary,
-    borderRadius: 2,
-    opacity: 0.5,
   },
 });
