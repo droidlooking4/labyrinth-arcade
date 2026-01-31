@@ -140,27 +140,41 @@ export function smoothJoystickInput(
   return current + (target - current) * smoothing;
 }
 
+export interface DirectTouchResult {
+  bar: BarState;
+  leftY: number;
+  rightY: number;
+}
+
 export function updateBarDirectTouch(
   bar: BarState,
   leftTargetY: number | null,
   rightTargetY: number | null,
+  lastLeftY: number | null,
+  lastRightY: number | null,
   deltaTime: number
-): BarState {
+): DirectTouchResult {
   const minY = GAME_CONSTANTS.BAR_Y_POSITION - GAME_CONSTANTS.BAR_VERTICAL_RANGE;
   const maxY = GAME_CONSTANTS.BAR_Y_POSITION;
   const maxTilt = GAME_CONSTANTS.MAX_BAR_TILT;
   
-  const currentLeftY = getBarYAtPosition(0, bar);
-  const currentRightY = getBarYAtPosition(1, bar);
-  
-  let finalLeftY = currentLeftY;
-  let finalRightY = currentRightY;
+  let finalLeftY: number;
+  let finalRightY: number;
   
   if (leftTargetY !== null) {
     finalLeftY = Math.max(minY, Math.min(maxY, leftTargetY));
+  } else if (lastLeftY !== null) {
+    finalLeftY = lastLeftY;
+  } else {
+    finalLeftY = getBarYAtPosition(0, bar);
   }
+  
   if (rightTargetY !== null) {
     finalRightY = Math.max(minY, Math.min(maxY, rightTargetY));
+  } else if (lastRightY !== null) {
+    finalRightY = lastRightY;
+  } else {
+    finalRightY = getBarYAtPosition(1, bar);
   }
   
   const tiltDiff = finalRightY - finalLeftY;
@@ -187,9 +201,13 @@ export function updateBarDirectTouch(
   const clampedTilt = Math.max(-1, Math.min(1, newTilt));
   
   return {
-    leftHeight: -clampedTilt,
-    rightHeight: clampedTilt,
-    yOffset: clampedYOffset,
-    yVelocity: 0,
+    bar: {
+      leftHeight: -clampedTilt,
+      rightHeight: clampedTilt,
+      yOffset: clampedYOffset,
+      yVelocity: 0,
+    },
+    leftY: finalLeftY,
+    rightY: finalRightY,
   };
 }

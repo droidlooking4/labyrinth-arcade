@@ -82,6 +82,8 @@ export default function GameScreen() {
   const rightJoystickValue = useRef(0);
   const directLeftY = useRef<number | null>(null);
   const directRightY = useRef<number | null>(null);
+  const lastLeftY = useRef<number | null>(null);
+  const lastRightY = useRef<number | null>(null);
   const lastFrameTime = useRef(Date.now());
   const gameLoopRef = useRef<number | null>(null);
   const isRunning = useRef(true);
@@ -119,6 +121,8 @@ export default function GameScreen() {
     setBar(createInitialBarState());
     leftJoystickValue.current = 0;
     rightJoystickValue.current = 0;
+    lastLeftY.current = null;
+    lastRightY.current = null;
   }, []);
 
   const handleTargetHit = useCallback(async () => {
@@ -182,12 +186,17 @@ export default function GameScreen() {
 
     let newBar: BarState;
     if (controlModeRef.current === "direct") {
-      newBar = updateBarDirectTouch(
+      const result = updateBarDirectTouch(
         bar,
         directLeftY.current,
         directRightY.current,
+        lastLeftY.current,
+        lastRightY.current,
         deltaTime
       );
+      newBar = result.bar;
+      lastLeftY.current = result.leftY;
+      lastRightY.current = result.rightY;
     } else {
       newBar = updateBarPhysics(
         bar,
