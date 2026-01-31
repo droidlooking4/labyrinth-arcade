@@ -80,7 +80,7 @@ export function updateBallPhysics(
 ): BallState {
   const dt = Math.min(deltaTime, 32);
   
-  const tilt = (bar.leftHeight - bar.rightHeight);
+  const tilt = (bar.rightHeight - bar.leftHeight);
   const ax = tilt * BALL_ROLL_SPEED * config.gravityScale * dt;
   
   let newVx = (ball.vx + ax) * config.friction;
