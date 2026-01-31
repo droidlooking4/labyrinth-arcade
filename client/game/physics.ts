@@ -223,13 +223,13 @@ export function updateBarDirectTouch(
   const newYOffset = (GAME_CONSTANTS.BAR_Y_POSITION - newCenterY) / GAME_CONSTANTS.BAR_VERTICAL_RANGE;
   const clampedYOffset = Math.max(0, Math.min(1, newYOffset));
   
-  const newTilt = (finalRightY - finalLeftY) / maxTilt;
+  const newTilt = (finalLeftY - finalRightY) / maxTilt;
   const clampedTilt = Math.max(-1, Math.min(1, newTilt));
   
   return {
     bar: {
-      leftHeight: -clampedTilt,
-      rightHeight: clampedTilt,
+      leftHeight: clampedTilt,
+      rightHeight: -clampedTilt,
       yOffset: clampedYOffset,
       yVelocity: 0,
     },
