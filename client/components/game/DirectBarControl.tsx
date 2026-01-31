@@ -15,7 +15,7 @@ const BAR_MAX_Y = GAME_CONSTANTS.BAR_Y_POSITION;
 const TOUCH_BUFFER = 60;
 const TOUCH_ZONE_WIDTH = 36;
 const TOUCH_ZONE_HEIGHT = 28;
-const TOUCH_ZONE_GAP = 4;
+const TOUCH_ZONE_GAP = 1;
 const BAR_EDGE_INSET = 25;
 
 interface DirectBarControlProps {
