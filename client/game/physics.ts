@@ -139,3 +139,50 @@ export function smoothJoystickInput(
 ): number {
   return current + (target - current) * smoothing;
 }
+
+export function updateBarDirectTouch(
+  bar: BarState,
+  leftTargetY: number | null,
+  rightTargetY: number | null,
+  deltaTime: number
+): BarState {
+  const minY = GAME_CONSTANTS.BAR_Y_POSITION - GAME_CONSTANTS.BAR_VERTICAL_RANGE;
+  const maxY = GAME_CONSTANTS.BAR_Y_POSITION;
+  const maxTilt = GAME_CONSTANTS.MAX_BAR_TILT;
+  
+  let currentLeftY = getBarYAtPosition(0, bar);
+  let currentRightY = getBarYAtPosition(1, bar);
+  
+  let targetLeftY = leftTargetY !== null ? leftTargetY : currentLeftY;
+  let targetRightY = rightTargetY !== null ? rightTargetY : currentRightY;
+  
+  targetLeftY = Math.max(minY, Math.min(maxY, targetLeftY));
+  targetRightY = Math.max(minY, Math.min(maxY, targetRightY));
+  
+  const tiltDiff = targetRightY - targetLeftY;
+  if (Math.abs(tiltDiff) > maxTilt) {
+    const midY = (targetLeftY + targetRightY) / 2;
+    if (leftTargetY !== null && rightTargetY === null) {
+      targetRightY = targetLeftY + (tiltDiff > 0 ? maxTilt : -maxTilt);
+    } else if (rightTargetY !== null && leftTargetY === null) {
+      targetLeftY = targetRightY - (tiltDiff > 0 ? maxTilt : -maxTilt);
+    } else {
+      targetLeftY = midY - (tiltDiff > 0 ? -maxTilt / 2 : maxTilt / 2);
+      targetRightY = midY + (tiltDiff > 0 ? maxTilt / 2 : -maxTilt / 2);
+    }
+  }
+  
+  const newCenterY = (targetLeftY + targetRightY) / 2;
+  const newYOffset = (GAME_CONSTANTS.BAR_Y_POSITION - newCenterY) / GAME_CONSTANTS.BAR_VERTICAL_RANGE;
+  const clampedYOffset = Math.max(0, Math.min(1, newYOffset));
+  
+  const newTilt = (targetRightY - targetLeftY) / maxTilt;
+  const clampedTilt = Math.max(-1, Math.min(1, newTilt));
+  
+  return {
+    leftHeight: -clampedTilt,
+    rightHeight: clampedTilt,
+    yOffset: clampedYOffset,
+    yVelocity: 0,
+  };
+}

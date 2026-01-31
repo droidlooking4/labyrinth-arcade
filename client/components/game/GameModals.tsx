@@ -10,19 +10,63 @@ import { ThemedText } from "@/components/ThemedText";
 import { Button } from "@/components/Button";
 import { GameColors, Spacing, BorderRadius } from "@/constants/theme";
 import { SHOP_PRICES } from "@/game/levels";
+import { ControlMode } from "@/storage/settingsStorage";
 
 interface PauseModalProps {
   visible: boolean;
   onResume: () => void;
   onQuit: () => void;
+  controlMode: ControlMode;
+  onControlModeChange: (mode: ControlMode) => void;
 }
 
-export function PauseModal({ visible, onResume, onQuit }: PauseModalProps) {
+export function PauseModal({ visible, onResume, onQuit, controlMode, onControlModeChange }: PauseModalProps) {
+  const isDirectMode = controlMode === "direct";
+  
   return (
     <Modal visible={visible} transparent animationType="fade">
       <View style={styles.overlay}>
         <Animated.View entering={SlideInUp} style={styles.modalContainer}>
           <ThemedText style={styles.modalTitle}>Paused</ThemedText>
+          
+          <Pressable
+            style={[styles.controlOption, !isDirectMode && styles.controlOptionActive]}
+            onPress={() => onControlModeChange("bottom")}
+          >
+            <Feather 
+              name="sliders" 
+              size={20} 
+              color={!isDirectMode ? GameColors.primary : GameColors.textSecondary} 
+            />
+            <View style={styles.controlOptionText}>
+              <ThemedText style={[styles.controlOptionTitle, !isDirectMode && styles.controlOptionTitleActive]}>
+                Bottom Controls
+              </ThemedText>
+              <ThemedText style={styles.controlOptionDesc}>
+                Drag sliders at bottom of screen
+              </ThemedText>
+            </View>
+          </Pressable>
+          
+          <Pressable
+            style={[styles.controlOption, isDirectMode && styles.controlOptionActive]}
+            onPress={() => onControlModeChange("direct")}
+          >
+            <Feather 
+              name="move" 
+              size={20} 
+              color={isDirectMode ? GameColors.primary : GameColors.textSecondary} 
+            />
+            <View style={styles.controlOptionText}>
+              <ThemedText style={[styles.controlOptionTitle, isDirectMode && styles.controlOptionTitleActive]}>
+                Direct Bar Touch
+              </ThemedText>
+              <ThemedText style={styles.controlOptionDesc}>
+                Drag the bar itself on screen
+              </ThemedText>
+            </View>
+          </Pressable>
+          
           <View style={styles.modalButtons}>
             <Button onPress={onResume} style={styles.primaryButton}>
               Resume
@@ -256,6 +300,38 @@ const styles = StyleSheet.create({
     color: GameColors.textPrimary,
     marginBottom: Spacing.lg,
     textAlign: "center",
+  },
+  controlOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: "100%",
+    padding: Spacing.md,
+    backgroundColor: GameColors.surfaceVariant,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.sm,
+    gap: Spacing.md,
+    borderWidth: 2,
+    borderColor: "transparent",
+  },
+  controlOptionActive: {
+    borderColor: GameColors.primary,
+    backgroundColor: "rgba(0, 200, 255, 0.1)",
+  },
+  controlOptionText: {
+    flex: 1,
+  },
+  controlOptionTitle: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: GameColors.textSecondary,
+  },
+  controlOptionTitleActive: {
+    color: GameColors.textPrimary,
+  },
+  controlOptionDesc: {
+    fontSize: 11,
+    color: GameColors.textSecondary,
+    marginTop: 2,
   },
   successIcon: {
     marginBottom: Spacing.lg,

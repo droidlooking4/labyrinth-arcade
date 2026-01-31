@@ -33,9 +33,11 @@ import {
   createInitialBarState,
   updateBallPhysics,
   updateBarPhysics,
+  updateBarDirectTouch,
   checkHoleCollision,
   getBallY,
 } from "@/game/physics";
+import { loadSettings, setControlMode, ControlMode } from "@/storage/settingsStorage";
 import {
   loadGameData,
   saveGameData,
@@ -67,6 +69,7 @@ export default function GameScreen() {
   const [lives, setLives] = useState(GAME_CONSTANTS.INITIAL_LIVES);
   const [pluggedHoles, setPluggedHoles] = useState<Set<string>>(new Set());
   const [isPlugMode, setIsPlugMode] = useState(false);
+  const [controlMode, setControlModeState] = useState<ControlMode>("bottom");
 
   const [isPaused, setIsPaused] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -77,6 +80,8 @@ export default function GameScreen() {
 
   const leftJoystickValue = useRef(0);
   const rightJoystickValue = useRef(0);
+  const directLeftY = useRef<number | null>(null);
+  const directRightY = useRef<number | null>(null);
   const lastFrameTime = useRef(Date.now());
   const gameLoopRef = useRef<number | null>(null);
   const isRunning = useRef(true);
@@ -85,6 +90,12 @@ export default function GameScreen() {
 
   useEffect(() => {
     loadGameData().then(setGameData);
+    loadSettings().then((settings) => setControlModeState(settings.controlMode));
+  }, []);
+
+  const handleControlModeChange = useCallback(async (mode: ControlMode) => {
+    setControlModeState(mode);
+    await setControlMode(mode);
   }, []);
 
   const currentTargetId = level.targetSequence[currentTargetIndex];
@@ -156,6 +167,9 @@ export default function GameScreen() {
     }
   }, [lives, triggerShake]);
 
+  const controlModeRef = useRef(controlMode);
+  controlModeRef.current = controlMode;
+
   const gameLoop = useCallback(() => {
     if (!isRunning.current) {
       gameLoopRef.current = requestAnimationFrame(gameLoop);
@@ -166,13 +180,23 @@ export default function GameScreen() {
     const deltaTime = now - lastFrameTime.current;
     lastFrameTime.current = now;
 
-    const newBar = updateBarPhysics(
-      bar,
-      leftJoystickValue.current,
-      rightJoystickValue.current,
-      deltaTime,
-      level.difficulty.joystickSensitivity
-    );
+    let newBar: BarState;
+    if (controlModeRef.current === "direct") {
+      newBar = updateBarDirectTouch(
+        bar,
+        directLeftY.current,
+        directRightY.current,
+        deltaTime
+      );
+    } else {
+      newBar = updateBarPhysics(
+        bar,
+        leftJoystickValue.current,
+        rightJoystickValue.current,
+        deltaTime,
+        level.difficulty.joystickSensitivity
+      );
+    }
 
     setBar(newBar);
 
@@ -225,6 +249,22 @@ export default function GameScreen() {
 
   const handleRightJoystick = useCallback((value: number) => {
     rightJoystickValue.current = value;
+  }, []);
+
+  const handleDirectLeftDrag = useCallback((y: number) => {
+    directLeftY.current = y;
+  }, []);
+
+  const handleDirectRightDrag = useCallback((y: number) => {
+    directRightY.current = y;
+  }, []);
+
+  const handleDirectLeftRelease = useCallback(() => {
+    directLeftY.current = null;
+  }, []);
+
+  const handleDirectRightRelease = useCallback(() => {
+    directRightY.current = null;
   }, []);
 
   const handleHoleTap = useCallback(async (holeId: string) => {
@@ -329,19 +369,30 @@ export default function GameScreen() {
             currentTargetId={currentTargetId}
             pluggedHoles={pluggedHoles}
             onHoleTap={handleHoleTap}
+            directTouchMode={controlMode === "direct"}
+            onDirectLeftDrag={handleDirectLeftDrag}
+            onDirectRightDrag={handleDirectRightDrag}
+            onDirectLeftRelease={handleDirectLeftRelease}
+            onDirectRightRelease={handleDirectRightRelease}
           />
         </View>
 
-        <View style={[styles.controlsContainer, { paddingBottom: insets.bottom }]}>
-          <TouchBarControl side="left" onValueChange={handleLeftJoystick} />
-          <TouchBarControl side="right" onValueChange={handleRightJoystick} />
-        </View>
+        {controlMode === "bottom" ? (
+          <View style={[styles.controlsContainer, { paddingBottom: insets.bottom }]}>
+            <TouchBarControl side="left" onValueChange={handleLeftJoystick} />
+            <TouchBarControl side="right" onValueChange={handleRightJoystick} />
+          </View>
+        ) : (
+          <View style={[styles.directModeHint, { paddingBottom: insets.bottom }]} />
+        )}
       </Animated.View>
 
       <PauseModal
         visible={isPaused}
         onResume={() => setIsPaused(false)}
         onQuit={handleQuit}
+        controlMode={controlMode}
+        onControlModeChange={handleControlModeChange}
       />
 
       <SuccessModal
@@ -397,5 +448,8 @@ const styles = StyleSheet.create({
   controlsContainer: {
     height: 180,
     position: "relative",
+  },
+  directModeHint: {
+    height: 40,
   },
 });

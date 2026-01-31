@@ -12,6 +12,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { GameColors } from "@/constants/theme";
 import { HoleConfig, LevelConfig, GAME_CONSTANTS } from "@/game/levels";
 import { BallState, BarState, getBarYAtPosition, getBallY } from "@/game/physics";
+import { DirectBarControl } from "./DirectBarControl";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const PLAYFIELD_WIDTH = SCREEN_WIDTH - 40;
@@ -24,6 +25,11 @@ interface PlayfieldProps {
   currentTargetId: string;
   pluggedHoles: Set<string>;
   onHoleTap: (holeId: string) => void;
+  directTouchMode?: boolean;
+  onDirectLeftDrag?: (y: number) => void;
+  onDirectRightDrag?: (y: number) => void;
+  onDirectLeftRelease?: () => void;
+  onDirectRightRelease?: () => void;
 }
 
 function Hole({
@@ -185,7 +191,15 @@ export function Playfield({
   currentTargetId,
   pluggedHoles,
   onHoleTap,
+  directTouchMode = false,
+  onDirectLeftDrag,
+  onDirectRightDrag,
+  onDirectLeftRelease,
+  onDirectRightRelease,
 }: PlayfieldProps) {
+  const leftY = getBarYAtPosition(0, bar);
+  const rightY = getBarYAtPosition(1, bar);
+
   return (
     <View style={styles.container}>
       <LinearGradient
@@ -205,6 +219,16 @@ export function Playfield({
         ))}
         <Bar bar={bar} />
         <Ball ball={ball} bar={bar} />
+        {directTouchMode && onDirectLeftDrag && onDirectRightDrag && onDirectLeftRelease && onDirectRightRelease ? (
+          <DirectBarControl
+            leftY={leftY}
+            rightY={rightY}
+            onLeftDrag={onDirectLeftDrag}
+            onRightDrag={onDirectRightDrag}
+            onLeftRelease={onDirectLeftRelease}
+            onRightRelease={onDirectRightRelease}
+          />
+        ) : null}
       </LinearGradient>
     </View>
   );
