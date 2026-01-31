@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, Modal, Pressable } from "react-native";
+import { View, StyleSheet, Modal, Pressable, Switch } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import Animated, {
   FadeIn,
@@ -10,19 +10,41 @@ import { ThemedText } from "@/components/ThemedText";
 import { Button } from "@/components/Button";
 import { GameColors, Spacing, BorderRadius } from "@/constants/theme";
 import { SHOP_PRICES } from "@/game/levels";
+import { ControlMode } from "@/storage/settingsStorage";
 
 interface PauseModalProps {
   visible: boolean;
   onResume: () => void;
   onQuit: () => void;
+  controlMode: ControlMode;
+  onControlModeChange: (mode: ControlMode) => void;
 }
 
-export function PauseModal({ visible, onResume, onQuit }: PauseModalProps) {
+export function PauseModal({ visible, onResume, onQuit, controlMode, onControlModeChange }: PauseModalProps) {
+  const isTouchMode = controlMode === "touch";
+  
   return (
     <Modal visible={visible} transparent animationType="fade">
       <View style={styles.overlay}>
         <Animated.View entering={SlideInUp} style={styles.modalContainer}>
           <ThemedText style={styles.modalTitle}>Paused</ThemedText>
+          
+          <View style={styles.settingRow}>
+            <View style={styles.settingLabel}>
+              <Feather name="move" size={20} color={GameColors.textSecondary} />
+              <ThemedText style={styles.settingText}>Touch Controls</ThemedText>
+            </View>
+            <Switch
+              value={isTouchMode}
+              onValueChange={(value) => onControlModeChange(value ? "touch" : "joystick")}
+              trackColor={{ false: GameColors.surfaceVariant, true: GameColors.primary }}
+              thumbColor={isTouchMode ? GameColors.secondary : GameColors.textSecondary}
+            />
+          </View>
+          <ThemedText style={styles.settingHint}>
+            {isTouchMode ? "Drag bar sides up/down" : "Use joysticks to control"}
+          </ThemedText>
+          
           <View style={styles.modalButtons}>
             <Button onPress={onResume} style={styles.primaryButton}>
               Resume
@@ -255,6 +277,32 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: GameColors.textPrimary,
     marginBottom: Spacing.lg,
+    textAlign: "center",
+  },
+  settingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    width: "100%",
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.sm,
+    backgroundColor: GameColors.surfaceVariant,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.xs,
+  },
+  settingLabel: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
+  settingText: {
+    fontSize: 16,
+    color: GameColors.textPrimary,
+  },
+  settingHint: {
+    fontSize: 12,
+    color: GameColors.textSecondary,
+    marginBottom: Spacing.xl,
     textAlign: "center",
   },
   successIcon: {

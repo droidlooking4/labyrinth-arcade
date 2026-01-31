@@ -16,8 +16,10 @@ import Animated, {
 import { GameColors, Spacing } from "@/constants/theme";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { Joystick } from "@/components/game/Joystick";
+import { TouchBarControl } from "@/components/game/TouchBarControl";
 import { Playfield } from "@/components/game/Playfield";
 import { GameHUD } from "@/components/game/GameHUD";
+import { loadSettings, setControlMode, ControlMode } from "@/storage/settingsStorage";
 import {
   PauseModal,
   SuccessModal,
@@ -67,6 +69,7 @@ export default function GameScreen() {
   const [lives, setLives] = useState(GAME_CONSTANTS.INITIAL_LIVES);
   const [pluggedHoles, setPluggedHoles] = useState<Set<string>>(new Set());
   const [isPlugMode, setIsPlugMode] = useState(false);
+  const [controlMode, setControlModeState] = useState<ControlMode>("joystick");
 
   const [isPaused, setIsPaused] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -85,6 +88,12 @@ export default function GameScreen() {
 
   useEffect(() => {
     loadGameData().then(setGameData);
+    loadSettings().then((settings) => setControlModeState(settings.controlMode));
+  }, []);
+
+  const handleControlModeChange = useCallback(async (mode: ControlMode) => {
+    setControlModeState(mode);
+    await setControlMode(mode);
   }, []);
 
   const currentTargetId = level.targetSequence[currentTargetIndex];
@@ -333,8 +342,17 @@ export default function GameScreen() {
         </View>
 
         <View style={[styles.controlsContainer, { paddingBottom: insets.bottom }]}>
-          <Joystick side="left" onValueChange={handleLeftJoystick} />
-          <Joystick side="right" onValueChange={handleRightJoystick} />
+          {controlMode === "joystick" ? (
+            <>
+              <Joystick side="left" onValueChange={handleLeftJoystick} />
+              <Joystick side="right" onValueChange={handleRightJoystick} />
+            </>
+          ) : (
+            <>
+              <TouchBarControl side="left" onValueChange={handleLeftJoystick} />
+              <TouchBarControl side="right" onValueChange={handleRightJoystick} />
+            </>
+          )}
         </View>
       </Animated.View>
 
@@ -342,6 +360,8 @@ export default function GameScreen() {
         visible={isPaused}
         onResume={() => setIsPaused(false)}
         onQuit={handleQuit}
+        controlMode={controlMode}
+        onControlModeChange={handleControlModeChange}
       />
 
       <SuccessModal
