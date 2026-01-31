@@ -17,7 +17,7 @@ const BAR_MAX_Y = GAME_CONSTANTS.BAR_Y_POSITION;
 const TOUCH_BUFFER = 60;
 const TOUCH_ZONE_WIDTH = 36;
 const TOUCH_ZONE_HEIGHT = 28;
-const TOUCH_ZONE_GAP = 1;
+const TOUCH_ZONE_GAP = 10;
 const BAR_EDGE_INSET = 25;
 
 interface DirectBarControlProps {
@@ -52,14 +52,14 @@ export function DirectBarControl({
 
   const handleLeftDrag = useCallback((absoluteY: number, isStart: boolean, currentBarScreenY: number) => {
     if (isStart) {
-      const distanceFromBar = Math.abs(absoluteY - currentBarScreenY);
-      if (distanceFromBar > TOUCH_BUFFER) {
+      const touchZoneCenter = currentBarScreenY + TOUCH_ZONE_GAP + TOUCH_ZONE_HEIGHT / 2;
+      const distanceFromZone = Math.abs(absoluteY - touchZoneCenter);
+      if (distanceFromZone > TOUCH_BUFFER) {
         return false;
       }
     }
     const barScreenY = absoluteY - TOUCH_ZONE_GAP - TOUCH_ZONE_HEIGHT / 2;
-    const screenNormalized = barScreenY / PLAYFIELD_GAME_HEIGHT;
-    const barY = BAR_MIN_Y + (screenNormalized * (BAR_MAX_Y - BAR_MIN_Y));
+    const barY = barScreenY / PLAYFIELD_GAME_HEIGHT;
     const clampedY = Math.max(BAR_MIN_Y, Math.min(BAR_MAX_Y, barY));
     triggerHaptic(lastLeftHaptic);
     onLeftDrag(clampedY);
@@ -68,24 +68,22 @@ export function DirectBarControl({
 
   const handleRightDrag = useCallback((absoluteY: number, isStart: boolean, currentBarScreenY: number) => {
     if (isStart) {
-      const distanceFromBar = Math.abs(absoluteY - currentBarScreenY);
-      if (distanceFromBar > TOUCH_BUFFER) {
+      const touchZoneCenter = currentBarScreenY + TOUCH_ZONE_GAP + TOUCH_ZONE_HEIGHT / 2;
+      const distanceFromZone = Math.abs(absoluteY - touchZoneCenter);
+      if (distanceFromZone > TOUCH_BUFFER) {
         return false;
       }
     }
     const barScreenY = absoluteY - TOUCH_ZONE_GAP - TOUCH_ZONE_HEIGHT / 2;
-    const screenNormalized = barScreenY / PLAYFIELD_GAME_HEIGHT;
-    const barY = BAR_MIN_Y + (screenNormalized * (BAR_MAX_Y - BAR_MIN_Y));
+    const barY = barScreenY / PLAYFIELD_GAME_HEIGHT;
     const clampedY = Math.max(BAR_MIN_Y, Math.min(BAR_MAX_Y, barY));
     triggerHaptic(lastRightHaptic);
     onRightDrag(clampedY);
     return true;
   }, [onRightDrag, triggerHaptic]);
 
-  const leftBarNormalized = (barLeftY - BAR_MIN_Y) / (BAR_MAX_Y - BAR_MIN_Y);
-  const rightBarNormalized = (barRightY - BAR_MIN_Y) / (BAR_MAX_Y - BAR_MIN_Y);
-  const leftBarScreenY = leftBarNormalized * PLAYFIELD_GAME_HEIGHT;
-  const rightBarScreenY = rightBarNormalized * PLAYFIELD_GAME_HEIGHT;
+  const leftBarScreenY = barLeftY * PLAYFIELD_GAME_HEIGHT;
+  const rightBarScreenY = barRightY * PLAYFIELD_GAME_HEIGHT;
 
   const leftActive = useRef(false);
   const rightActive = useRef(false);
