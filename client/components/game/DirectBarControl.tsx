@@ -15,7 +15,6 @@ const BAR_MAX_Y = GAME_CONSTANTS.BAR_Y_POSITION;
 const TOUCH_BUFFER = 60;
 const TOUCH_ZONE_WIDTH = 36;
 const TOUCH_ZONE_HEIGHT = 28;
-const TOUCH_ZONE_OFFSET_BELOW = 8;
 const BAR_EDGE_INSET = 25;
 
 interface DirectBarControlProps {
@@ -91,7 +90,8 @@ export function DirectBarControl({
   rightBarScreenYRef.current = rightBarScreenY;
 
   const checkLeftStart = useCallback((y: number) => {
-    const touchZoneCenterY = leftBarScreenYRef.current + TOUCH_ZONE_OFFSET_BELOW + TOUCH_ZONE_HEIGHT / 2;
+    const touchZoneTop = leftBarScreenYRef.current - TOUCH_ZONE_HEIGHT;
+    const touchZoneCenterY = touchZoneTop + TOUCH_ZONE_HEIGHT / 2;
     const distanceFromZone = Math.abs(y - touchZoneCenterY);
     if (distanceFromZone <= TOUCH_BUFFER) {
       leftActive.current = true;
@@ -100,7 +100,8 @@ export function DirectBarControl({
   }, [handleLeftDrag]);
 
   const checkRightStart = useCallback((y: number) => {
-    const touchZoneCenterY = rightBarScreenYRef.current + TOUCH_ZONE_OFFSET_BELOW + TOUCH_ZONE_HEIGHT / 2;
+    const touchZoneTop = rightBarScreenYRef.current - TOUCH_ZONE_HEIGHT;
+    const touchZoneCenterY = touchZoneTop + TOUCH_ZONE_HEIGHT / 2;
     const distanceFromZone = Math.abs(y - touchZoneCenterY);
     if (distanceFromZone <= TOUCH_BUFFER) {
       rightActive.current = true;
@@ -162,8 +163,8 @@ export function DirectBarControl({
       runOnJS(endRight)();
     });
 
-  const leftTouchZoneTop = leftBarScreenY + TOUCH_ZONE_OFFSET_BELOW;
-  const rightTouchZoneTop = rightBarScreenY + TOUCH_ZONE_OFFSET_BELOW;
+  const leftTouchZoneTop = leftBarScreenY - TOUCH_ZONE_HEIGHT;
+  const rightTouchZoneTop = rightBarScreenY - TOUCH_ZONE_HEIGHT;
 
   return (
     <View style={styles.container} pointerEvents="box-none">
