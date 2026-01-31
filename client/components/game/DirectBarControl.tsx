@@ -12,8 +12,9 @@ const PLAYFIELD_HEIGHT = SCREEN_HEIGHT * 0.55;
 
 const BAR_MIN_Y = GAME_CONSTANTS.BAR_Y_POSITION - GAME_CONSTANTS.BAR_VERTICAL_RANGE;
 const BAR_MAX_Y = GAME_CONSTANTS.BAR_Y_POSITION;
-const TOUCH_ZONE_SIZE = 70;
-const TOUCH_ZONE_Y = PLAYFIELD_HEIGHT - 50;
+const TOUCH_ZONE_WIDTH = 50;
+const TOUCH_ZONE_HEIGHT = 30;
+const TOUCH_ZONE_OFFSET = 25;
 
 interface DirectBarControlProps {
   barCenterY: number;
@@ -141,29 +142,22 @@ export function DirectBarControl({
       runOnJS(onRightEnd)();
     });
 
+  const leftBarNormalized = (barLeftY - BAR_MIN_Y) / (BAR_MAX_Y - BAR_MIN_Y);
+  const rightBarNormalized = (barRightY - BAR_MIN_Y) / (BAR_MAX_Y - BAR_MIN_Y);
+  const leftBarScreenY = leftBarNormalized * PLAYFIELD_HEIGHT;
+  const rightBarScreenY = rightBarNormalized * PLAYFIELD_HEIGHT;
+
   return (
     <View style={styles.container} pointerEvents="box-none">
       <GestureDetector gesture={leftGesture}>
-        <View style={[styles.touchZone, styles.leftZone]}>
-          <View style={styles.touchCircle}>
-            <View style={styles.touchCircleInner} />
-            <View style={styles.arrowContainer}>
-              <View style={[styles.arrow, styles.arrowUp]} />
-              <View style={[styles.arrow, styles.arrowDown]} />
-            </View>
-          </View>
+        <View style={[styles.touchZone, styles.leftZone, { top: leftBarScreenY + TOUCH_ZONE_OFFSET }]}>
+          <View style={styles.touchRect} />
         </View>
       </GestureDetector>
 
       <GestureDetector gesture={rightGesture}>
-        <View style={[styles.touchZone, styles.rightZone]}>
-          <View style={styles.touchCircle}>
-            <View style={styles.touchCircleInner} />
-            <View style={styles.arrowContainer}>
-              <View style={[styles.arrow, styles.arrowUp]} />
-              <View style={[styles.arrow, styles.arrowDown]} />
-            </View>
-          </View>
+        <View style={[styles.touchZone, styles.rightZone, { top: rightBarScreenY + TOUCH_ZONE_OFFSET }]}>
+          <View style={styles.touchRect} />
         </View>
       </GestureDetector>
     </View>
@@ -176,56 +170,23 @@ const styles = StyleSheet.create({
   },
   touchZone: {
     position: "absolute",
-    width: TOUCH_ZONE_SIZE,
-    height: TOUCH_ZONE_SIZE,
-    top: TOUCH_ZONE_Y,
+    width: TOUCH_ZONE_WIDTH + 20,
+    height: TOUCH_ZONE_HEIGHT + 20,
     justifyContent: "center",
     alignItems: "center",
   },
   leftZone: {
-    left: 30,
+    left: 10,
   },
   rightZone: {
-    right: 30,
+    right: 10,
   },
-  touchCircle: {
-    width: TOUCH_ZONE_SIZE,
-    height: TOUCH_ZONE_SIZE,
-    borderRadius: TOUCH_ZONE_SIZE / 2,
-    backgroundColor: "rgba(0, 217, 255, 0.15)",
-    borderWidth: 2,
-    borderColor: GameColors.primary,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  touchCircleInner: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: GameColors.primary,
-    opacity: 0.6,
-  },
-  arrowContainer: {
-    position: "absolute",
-    height: 50,
-    justifyContent: "space-between",
-  },
-  arrow: {
-    width: 0,
-    height: 0,
-    borderLeftWidth: 6,
-    borderRightWidth: 6,
-    borderLeftColor: "transparent",
-    borderRightColor: "transparent",
-  },
-  arrowUp: {
-    borderBottomWidth: 8,
-    borderBottomColor: GameColors.primary,
-    opacity: 0.7,
-  },
-  arrowDown: {
-    borderTopWidth: 8,
-    borderTopColor: GameColors.primary,
-    opacity: 0.7,
+  touchRect: {
+    width: TOUCH_ZONE_WIDTH,
+    height: TOUCH_ZONE_HEIGHT,
+    borderRadius: 4,
+    backgroundColor: GameColors.bar,
+    borderWidth: 1,
+    borderColor: "#E8EBF0",
   },
 });
