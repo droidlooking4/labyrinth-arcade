@@ -182,20 +182,16 @@ export function updateBarDirectTouch(
     finalLeftY = Math.max(minY, Math.min(maxY, leftTargetY));
     leftVel = (finalLeftY - currentLeftY) / dt;
   } else {
-    const springForce = (restY - currentLeftY) * SPRING_STRENGTH * dt;
-    const gravity = GRAVITY_FORCE * dt;
-    leftVel = (leftVel + springForce + gravity) * DAMPING;
-    finalLeftY = currentLeftY + leftVel * dt;
+    finalLeftY = currentLeftY;
+    leftVel = 0;
   }
   
   if (rightTargetY !== null) {
     finalRightY = Math.max(minY, Math.min(maxY, rightTargetY));
     rightVel = (finalRightY - currentRightY) / dt;
   } else {
-    const springForce = (restY - currentRightY) * SPRING_STRENGTH * dt;
-    const gravity = GRAVITY_FORCE * dt;
-    rightVel = (rightVel + springForce + gravity) * DAMPING;
-    finalRightY = currentRightY + rightVel * dt;
+    finalRightY = currentRightY;
+    rightVel = 0;
   }
   
   finalLeftY = Math.max(minY, Math.min(maxY, finalLeftY));
