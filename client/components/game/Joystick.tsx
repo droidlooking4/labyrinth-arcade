@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useRef } from "react";
 import { View, StyleSheet, Dimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -7,6 +7,7 @@ import Animated, {
   withSpring,
   runOnJS,
 } from "react-native-reanimated";
+import * as Haptics from "expo-haptics";
 import { GameColors } from "@/constants/theme";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -22,13 +23,45 @@ interface JoystickProps {
 export function Joystick({ side, onValueChange }: JoystickProps) {
   const translateY = useSharedValue(0);
   const isPressed = useSharedValue(false);
+  const lastHapticTime = useRef(0);
+  const lastHapticIntensity = useRef(0);
+
+  const triggerHaptic = useCallback((intensity: number) => {
+    const now = Date.now();
+    const timeSinceLastHaptic = now - lastHapticTime.current;
+    
+    if (intensity < 0.1) {
+      lastHapticIntensity.current = 0;
+      return;
+    }
+    
+    const minInterval = intensity > 0.7 ? 50 : intensity > 0.4 ? 100 : 200;
+    
+    if (timeSinceLastHaptic < minInterval) return;
+    
+    const intensityChanged = Math.abs(intensity - lastHapticIntensity.current) > 0.15;
+    if (!intensityChanged && timeSinceLastHaptic < minInterval * 2) return;
+    
+    lastHapticTime.current = now;
+    lastHapticIntensity.current = intensity;
+    
+    if (intensity > 0.7) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    } else if (intensity > 0.4) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } else {
+      Haptics.selectionAsync();
+    }
+  }, []);
 
   const updateValue = useCallback(
     (y: number) => {
       const normalizedY = Math.max(-1, Math.min(1, -y / MAX_DISTANCE));
+      const intensity = Math.abs(normalizedY);
+      triggerHaptic(intensity);
       onValueChange(normalizedY);
     },
-    [onValueChange]
+    [onValueChange, triggerHaptic]
   );
 
   const panGesture = Gesture.Pan()
